@@ -22,7 +22,7 @@ export const metadata: Metadata = {
   title: profile.name + ' · ' + profile.role,
   description:
     profile.name + ', ' + profile.role.toLowerCase() + ' in ' + profile.location + ': ' +
-    '9+ years building cloud data platforms on AWS and Databricks for healthcare and SaaS.',
+    '9+ years building cloud data platforms on Databricks and Snowflake for healthcare and SaaS.',
   icons: { icon: '/icon.svg' },
 };
 

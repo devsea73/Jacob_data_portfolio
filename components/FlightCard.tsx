@@ -24,14 +24,18 @@ type Props = {
   role: Role['id'];
   status: Status;
   plane: string;
+  /** the badge of the selected role's place, as on the globe */
+  badge: string;
   meter: RefObject<HTMLDivElement | null>;
 };
 
-function FlightCard({ on, move, origin, role, status, plane, meter }: Props) {
+function FlightCard({ on, move, origin, role, status, plane, badge, meter }: Props) {
   const r = roles.find((x) => x.id === role)!;
   const [from, to] = [places[move.from], places[move.to]];
   const top = origin ? `Where it started · ${r.when}` : `Move ${move.index} of ${move.of} · ${move.year}`;
   const note = origin ? `${r.title} · ${r.org}` : `Joined ${r.org} · ${r.title}`;
+  // the badge by the role's own city: the destination, or for the first role where it all started
+  const mark = <i className="flight__badge" dangerouslySetInnerHTML={{ __html: badge }} />;
 
   return (
     <div className="flight" ref={meter} data-on={on || undefined} data-status={status} data-origin={origin || undefined}>
@@ -43,12 +47,18 @@ function FlightCard({ on, move, origin, role, status, plane, meter }: Props) {
         </span>
       </p>
       <div className="flight__route">
-        <b>{from.code}</b>
+        <b>
+          {origin && mark}
+          {from.code}
+        </b>
         <div className="flight__track">
           <i className="flight__fill" />
           <span className="flight__plane" dangerouslySetInnerHTML={{ __html: plane }} />
         </div>
-        <b>{to.code}</b>
+        <b>
+          {!origin && mark}
+          {to.code}
+        </b>
       </div>
       <div className="flight__places">
         <p>

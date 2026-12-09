@@ -2,8 +2,9 @@
 
 /* The Earth behind all three screens, drawn by react-globe.gl (three.js) with NASA's night-lights
    imagery. It stays fixed while the page scrolls and moves to a new view for each screen:
-     1. Profile    the globe on the right, swaying gently, Kansas City glowing, the stack's logos in
-                   orbit and a plane touring the career: St. Louis, San Francisco, Indianapolis;
+     1. Profile    the globe on the right, swaying gently, the stack's logos in orbit, each place of
+                   the career pinned with a badge for what it was (home, the degree, Notion, Elevance
+                   Health) and a plane touring them: St. Louis, San Francisco, Indianapolis;
      2. Experience closer in, the selected role's move framed on the left: the plane boards, flies
                    it once with the camera following, lands and stays, a flight card keeping count;
      3. Skills     a low horizon along the bottom of the screen, the logos still in orbit.
@@ -32,7 +33,7 @@ function onOrbit(theta: number) {
 const TRACK = Array.from({ length: 181 }, (_, k) => onOrbit(k * 2));
 
 type Sat = { kind: 'sat'; id: string; name: string; glyph: Glyph; lat: number; lng: number };
-type Spot = { kind: 'place'; id: PlaceId; name: string; sub: string; lat: number; lng: number };
+type Spot = { kind: 'place'; id: PlaceId; name: string; sub: string; glyph: Glyph; lat: number; lng: number };
 type Plane = { kind: 'plane'; id: 'plane'; glyph: Glyph; lat: number; lng: number; alt: number };
 type Marker = Sat | Spot | Plane;
 type Side = 'right' | 'left' | 'above' | 'below';
@@ -46,7 +47,14 @@ const roleOf = (id: Role['id']) => roles.find((r) => r.id === id)!;
 const yearOf = (id: Role['id']) => roleOf(id).when.match(/\d{4}/)![0];
 const link = (from: PlaceId, to: PlaceId, role: Role['id']): Link => ({ from, to, role, year: yearOf(role), miles: milesBetween(places[from], places[to]) });
 const LINKS: Link[] = [link('stl', 'sf', 'notion'), link('sf', 'indy', 'elevance')];
-const SPOTS: Spot[] = (Object.keys(places) as PlaceId[]).map((id) => ({ kind: 'place', id, ...places[id] }));
+const PLACE_IDS = Object.keys(places) as PlaceId[];
+const GRADUATED = roleOf('fontbonne').when.match(/\d{4}/g)!.pop()!;
+
+/* A place's badge stands on a short stem over its dot (leaving the dot for the plane to land on).
+   It leans aside where it would cover another: these are the ways it can lean, in degrees from
+   pointing right, upright first. */
+const STEM = 12; // px, dot to badge (globals.css: .spot --reach)
+const LEANS = { left: [-90, -128, -152, -52, -28, 90, 128, 52], right: [-90, -52, -28, -128, -152, 90, 52, 128] };
 
 /* ---- the flights ------------------------------------------------------------------------------ */
 
@@ -141,8 +149,8 @@ function svgOf(glyph: Glyph) {
   return `<svg viewBox="${glyph.viewBox}"${color} aria-hidden="true">${glyph.body}</svg>`;
 }
 
-/** A marker's element: a dot, a logo badge or the plane (an <i>), and its label (a <span>). The
-    icons are built on the server from the icon sets (lib/icons.ts). */
+/** A marker's element: a dot, a logo badge or the plane (an <i>), and its label (a <span>); a place
+    also has its badge on a stem. The icons are built on the server from the icon sets (lib/icons.ts). */
 function makeMarker(d: Marker): HTMLElement {
   const el = document.createElement('div');
   const mark = document.createElement('i');
@@ -162,7 +170,16 @@ function makeMarker(d: Marker): HTMLElement {
     label.append(name, sub);
   }
   el.setAttribute('aria-hidden', 'true');
-  el.append(mark, label);
+  el.append(mark);
+  if (d.kind === 'place') {
+    const stem = document.createElement('div');
+    const badge = document.createElement('div');
+    stem.className = 'spot__stem';
+    badge.className = 'spot__badge';
+    badge.innerHTML = svgOf(d.glyph);
+    el.append(stem, badge);
+  }
+  el.append(label);
   return el;
 }
 
@@ -237,7 +254,11 @@ export default function Earth({ section, role, glyphs }: { section: number; role
     [glyphs],
   );
   const plane = useMemo<Plane>(() => ({ kind: 'plane', id: 'plane', glyph: glyphs.plane, lat: places.stl.lat, lng: places.stl.lng, alt: 0.004 }), [glyphs]);
-  const markers = useMemo<Marker[]>(() => [...sats, ...SPOTS, plane], [sats, plane, frame]); // eslint-disable-line react-hooks/exhaustive-deps
+  const spots = useMemo<Spot[]>(
+    () => PLACE_IDS.map((id) => ({ kind: 'place', id, name: places[id].name, sub: places[id].sub, glyph: glyphs.places[id], lat: places[id].lat, lng: places[id].lng })),
+    [glyphs],
+  );
+  const markers = useMemo<Marker[]>(() => [...sats, ...spots, plane], [sats, spots, plane, frame]); // eslint-disable-line react-hooks/exhaustive-deps
   const spin = useRef(0);
 
   const pose = useMemo(() => poseFor(section, role, size.w, size.h, size.clip), [section, role, size]);
@@ -257,7 +278,7 @@ export default function Earth({ section, role, glyphs }: { section: number; role
   useEffect(() => {
     if (!live) return;
     const now = performance.now();
-    const wait = firstFlight.current ? 1100 : plan.loop ? TURN_MS * 0.6 : TURN_MS + 350;
+    const wait = firstFlight.current ? 1600 : plan.loop ? TURN_MS * 0.6 : TURN_MS + 350;
     firstFlight.current = false;
     // with reduced motion, the plane is simply where the route ends
     flight.current = still ? { plan, leg: Math.max(0, plan.legs.length - 1), phase: 'arrived', since: now, wait: 0 } : { plan, leg: 0, phase: 'board', since: now, wait };
@@ -278,6 +299,7 @@ export default function Earth({ section, role, glyphs }: { section: number; role
   }, [role]);
   const origin = !LINKS.some((l) => l.role === role);
   const planeSvg = useMemo(() => svgOf(glyphs.plane), [glyphs]);
+  const roleSvg = useMemo(() => svgOf(glyphs.places[roleOf(role).place]), [glyphs, role]);
 
   // ---- what the layers show on this screen
   const active = section === 1 ? roleOf(role).place : null;
@@ -305,8 +327,9 @@ export default function Earth({ section, role, glyphs }: { section: number; role
 
   // which labels show (globals.css): the logos on screens 1 and 3, named on the first only;
   // on the ground Kansas City always, the other places on the experience screen, the selected one lit
-  const shown = useRef({ section, active, landed });
-  shown.current = { section, active, landed };
+  const start = section === 1 && !origin ? move.from : null; // where the selected role's move set out
+  const shown = useRef({ section, active, start, landed });
+  shown.current = { section, active, start, landed };
 
   // where the plane is on the canvas this frame, and its tag's width (null while out of sight)
   const planeAt = useRef<{ x: number; y: number; tw: number } | null>(null);
@@ -350,16 +373,40 @@ export default function Earth({ section, role, glyphs }: { section: number; role
       }
     };
 
-    const spots: Item[] = [];
+    // The places: each dot, then each badge on its stem, the selected place's first and then those
+    // with the most neighbours, so in a cluster the middle one stands upright and the others lean
+    // out to either side. A leaning badge stands up again once there is room to spare, and keeps
+    // the way it leans till then, so the badges hold still as the globe turns.
+    const badge = s === 1 && w >= 900 ? 28 : w < 900 ? 22 : 24; // globals.css: .spot --badge
+    const reach = badge / 2 + STEM;
+    const grounds: { id: string; el: Labelled; x: number; y: number }[] = [];
     for (const [id, spot] of els.current.spots) {
       spot.toggleAttribute('data-active', id === shown.current.active);
       spot.toggleAttribute('data-landed', id === shown.current.landed);
       if (spot.hasAttribute('data-hidden')) continue;
       const { lat, lng } = places[id as PlaceId];
       const { x, y } = g.getScreenCoords(lat, lng, 0.005);
-      const mark = markBox(x, y, 7);
+      taken.push(markBox(x, y, 4));
+      grounds.push({ id, el: spot, x, y });
+    }
+    const near = (a: (typeof grounds)[number]) => grounds.filter((b) => b !== a && Math.hypot(b.x - a.x, b.y - a.y) < reach * 2.6);
+    const rank = (a: (typeof grounds)[number]) => (a.id === shown.current.active ? 100 : 0) + near(a).length;
+    const spots: Item[] = [];
+    for (const ground of [...grounds].sort((a, b) => rank(b) - rank(a))) {
+      const others = near(ground);
+      const away = others.length && others.reduce((sum, o) => sum + o.x, 0) / others.length > ground.x ? 'left' : 'right';
+      const badgeAt = (deg: number) => markBox(ground.x + Math.cos(deg * RAD) * reach, ground.y + Math.sin(deg * RAD) * reach, badge / 2 + 2);
+      const was = Number(ground.el.dataset.lean ?? -90);
+      const roomy = (deg: number) => free(markBox(ground.x + Math.cos(deg * RAD) * reach, ground.y + Math.sin(deg * RAD) * reach, badge / 2 + 8));
+      const lean = roomy(-90) ? -90 : ([was, ...LEANS[away]].find((deg) => free(badgeAt(deg))) ?? -90);
+      if (String(lean) !== ground.el.dataset.lean) {
+        ground.el.dataset.lean = String(lean);
+        ground.el.style.setProperty('--lean', lean + 'deg');
+      }
+      const mark = badgeAt(lean);
       taken.push(mark);
-      if (id === 'kc' || s === 1) spots.push({ el: spot, x, y, mark });
+      const [bx, by] = [ground.x + Math.cos(lean * RAD) * reach, ground.y + Math.sin(lean * RAD) * reach];
+      if (ground.id === 'kc' || s === 1) spots.push({ el: ground.el, x: bx, y: by, mark });
     }
     const satsOn: (Item & { facing: number })[] = [];
     if (s !== 1) {
@@ -376,9 +423,10 @@ export default function Earth({ section, role, glyphs }: { section: number; role
         satsOn.push({ el: satEl, x, y, mark, facing });
       }
     }
-    // the selected place first, then the rest
-    spots.sort((a, b) => Number(b.el.hasAttribute('data-active')) - Number(a.el.hasAttribute('data-active')));
-    spots.forEach((spot) => place(spot, 34, 10, ['right', 'left', 'below', 'above']));
+    // the selected place's label first, then where its move set out from, then the rest
+    const first = (item: Item) => (item.el.dataset.id === shown.current.active ? 2 : item.el.dataset.id === shown.current.start ? 1 : 0);
+    spots.sort((a, b) => first(b) - first(a));
+    spots.forEach((spot) => place(spot, 34, badge / 2 + 6, ['right', 'left', 'above', 'below'])); // (.spot --gap)
     // The plane's tag goes under it, or over it where a place's name is in the way; the logos' names
     // then keep clear of both (the places hold still, so they don't move for the plane). On the
     // experience screen's wide layout the flight card says it all, so there is no tag.
@@ -389,11 +437,12 @@ export default function Earth({ section, role, glyphs }: { section: number; role
       taken.push(mark);
       // (parked on the experience screen, the place's own label says where it is)
       const tagged = !(s === 1 && (w >= 900 || planeEl.dataset.phase !== 'fly'));
-      const side = tagged ? (['below', 'above', 'right', 'left'] as Side[]).find((option) => free(labelBox(at.x, at.y, at.tw, 22, option, 17), mark)) : undefined;
+      const gap = 17; // globals.css: .plane --gap
+      const side = tagged ? (['below', 'above', 'right', 'left'] as Side[]).find((option) => free(labelBox(at.x, at.y, at.tw, 22, option, gap), mark)) : undefined;
       planeEl.toggleAttribute('data-quiet', !side);
       if (side) {
         planeEl.dataset.side = side;
-        taken.push(labelBox(at.x, at.y, at.tw, 22, side, 17));
+        taken.push(labelBox(at.x, at.y, at.tw, 22, side, gap));
       }
     }
     if (s === 0) {
@@ -446,7 +495,7 @@ export default function Earth({ section, role, glyphs }: { section: number; role
           enter('away', PARK_MS);
         } else if (f.phase === 'away' && t >= AWAY_MS) {
           f.leg = 0;
-          f.wait = 500;
+          f.wait = 1800; // the graduate, a moment at St. Louis before the first move
           enter('board', AWAY_MS);
         } else break;
       }
@@ -494,11 +543,13 @@ export default function Earth({ section, role, glyphs }: { section: number; role
       const phase = legs.length ? f.phase : 'board';
       if (el.dataset.phase !== phase) el.dataset.phase = phase;
       // it slips out of sight for a moment when it's sent to a new route's start
-      el.toggleAttribute('data-gone', f.phase === 'away' || (f.phase === 'board' && t < 380 && !still));
-      // its tag: the move and its year in the air, the new role on the ground
+      const gone = f.phase === 'away' || (f.phase === 'board' && t < 380 && !still);
+      el.toggleAttribute('data-gone', gone);
+      // its tag: the move and its year in the air, the new role on the ground (and at St. Louis,
+      // before the first move, the graduate)
       const span = el.querySelector('span')!;
-      const text = !legs.length
-        ? `${places.stl.code} · ${roleOf('fontbonne').when}`
+      const text = !legs.length || (loop && f.leg === 0 && f.phase === 'board')
+        ? `${places.stl.code} · Class of ${GRADUATED}`
         : f.phase === 'arrived' || f.phase === 'away'
           ? `${places[l.to].code} · Joined ${roleOf(l.role).org}`
           : `${places[l.from].code} → ${places[l.to].code} · ${l.year}`;
@@ -715,7 +766,7 @@ export default function Earth({ section, role, glyphs }: { section: number; role
           />
         )}
       </div>
-      <FlightCard on={section === 1} move={move} origin={origin} role={role} status={status} plane={planeSvg} meter={card} />
+      <FlightCard on={section === 1} move={move} origin={origin} role={role} status={status} plane={planeSvg} badge={roleSvg} meter={card} />
       <p className="earth__hud" ref={hud} />
     </div>
   );
