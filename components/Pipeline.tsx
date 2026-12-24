@@ -22,23 +22,21 @@ const SAID = {
   on: 'The checks are on again.',
 };
 
-/** Whether the visitor chose to run or to pause it, kept while they look at the résumé. */
-let choice: boolean | undefined;
+/** Whether it runs. A visitor who paused it finds it paused when they come back from the résumé. */
+let running = true;
 
-/** The working model on the first screen: a small data pipeline that a visitor can try to break. For those
-    who prefer less motion it stands still until they start it. */
+/** The working model on the first screen: a small data pipeline that a visitor can try to break. It starts
+    by itself for everyone, also where the system asks for less motion, and Pause stops it. */
 export default function Pipeline() {
   const stage = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const pause = useRef<HTMLButtonElement>(null);
   // the stream starts the same on the server and in the browser, and goes on where it was after a visit to the résumé
   const [sums, setSums] = useState(() => stream.sums());
   const [checks, setChecks] = useState(stream.checks);
-  const [paused, setPaused] = useState(false);
-  const [waiting, setWaiting] = useState(false);
+  const [paused, setPaused] = useState(!running);
   const [drawn, setDrawn] = useState(false);
   const [note, setNote] = useState(stream.checks ? SAID.start : SAID.off);
-  const goes = useRef<(on: boolean) => void>(undefined);
+  const update = useRef<() => void>(undefined);
 
   useEffect(() => {
     const root = stage.current!;
@@ -61,7 +59,6 @@ export default function Pipeline() {
     let last = 0;
     let told = 0;
     let late = 0;
-    let wanted = choice ?? !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let visible = true;
 
     const draw = () => place && pictures && paint(ctx, place, pictures, axis, colours);
@@ -113,8 +110,8 @@ export default function Pipeline() {
       axis += (goal - axis) * (1 - Math.exp(-dt * 5));
       draw();
     };
-    const check = () => {
-      const on = wanted && visible && !document.hidden;
+    const go = () => {
+      const on = running && visible && !document.hidden;
       if (on && !frame) {
         last = performance.now();
         frame = requestAnimationFrame(tick);
@@ -123,56 +120,45 @@ export default function Pipeline() {
         frame = 0;
       }
     };
-    goes.current = (on) => {
-      wanted = on;
-      check();
-    };
+    update.current = go;
 
     measure();
     setDrawn(true);
-    setPaused(!wanted);
-    setWaiting(!wanted && choice === undefined);
-    check();
+    go();
     const sized = new ResizeObserver(measure);
     [root, el('gate'), ...tracks].forEach((e) => sized.observe(e));
     const seen = new IntersectionObserver(([e]) => {
       visible = e.isIntersecting;
-      check();
+      go();
     });
     seen.observe(root);
-    document.addEventListener('visibilitychange', check);
+    document.addEventListener('visibilitychange', go);
     window.addEventListener('resize', measure);
     document.fonts?.ready.then(draw);
     return () => {
-      goes.current = undefined;
+      update.current = undefined;
       cancelAnimationFrame(frame);
       sized.disconnect();
       seen.disconnect();
-      document.removeEventListener('visibilitychange', check);
+      document.removeEventListener('visibilitychange', go);
       window.removeEventListener('resize', measure);
     };
   }, []);
 
-  const go = (on: boolean) => {
-    choice = on;
+  const run = (on: boolean) => {
+    running = on;
     setPaused(!on);
-    setWaiting(false);
-    goes.current?.(on);
-  };
-  // its button goes away, so whoever pressed it goes on at Pause
-  const start = () => {
-    go(true);
-    pause.current?.focus({ preventScroll: true });
+    update.current?.();
   };
   const send = (fault: Fault) => {
     stream.send(fault);
     setNote(SAID[fault][checks ? 0 : 1]);
-    go(true);
+    run(true);
   };
   const rush = () => {
     stream.rush();
     setNote(SAID.rush[checks ? 0 : 1]);
-    go(true);
+    run(true);
   };
   const toggle = (on: boolean) => {
     const bad = stream.chart.flat().filter((o) => o.fault).length;
@@ -180,7 +166,7 @@ export default function Pipeline() {
     setChecks(on);
     setSums(stream.sums());
     setNote(!on ? SAID.off : bad ? `The checks are on again and took ${count(bad, 'bad order')} out. The sales are right.` : SAID.on);
-    go(true);
+    run(true);
   };
 
   const { price, twice } = sums.caught;
@@ -194,14 +180,9 @@ export default function Pipeline() {
       <div className="wrap relative grid grid-cols-[3fr_0_10fr] sm:grid-cols-[2fr_0_3fr]">
         <div className="max-sm:col-span-3 sm:pr-12">
           <h2 className="text-xl font-semibold sm:text-2xl">Try to break this pipeline</h2>
-          <div role="status" className="mt-1 min-h-14 text-pretty text-field-muted">
-            {!waiting && note}
-            {waiting && (
-              <Button type="button" variant="now" size="sm" className="mt-1.5" onClick={start}>
-                <PlayIcon /> Start the pipeline
-              </Button>
-            )}
-          </div>
+          <p role="status" className="mt-1 min-h-14 text-pretty text-field-muted">
+            {note}
+          </p>
         </div>
         <div className="max-sm:col-span-3 max-sm:mt-3 sm:col-start-3 sm:self-end sm:pb-12 sm:text-right lg:pb-2">
           <p className="text-field-muted">Sales, last {WINDOW} seconds</p>
@@ -251,7 +232,7 @@ export default function Pipeline() {
               {count(price, 'wrong price')}, {count(twice, 'duplicate')}
             </span>
           </p>
-          <Button ref={pause} type="button" variant="field-ghost" size="sm" className="-mr-2 ml-auto max-sm:px-3 sm:-mr-4" aria-label={paused ? 'Play' : 'Pause'} onClick={() => go(paused)}>
+          <Button type="button" variant="field-ghost" size="sm" className="-mr-2 ml-auto max-sm:px-3 sm:-mr-4" aria-label={paused ? 'Play' : 'Pause'} onClick={() => run(paused)}>
             {paused ? <PlayIcon /> : <PauseIcon />}
             <span className="max-sm:hidden">{paused ? 'Play' : 'Pause'}</span>
           </Button>
