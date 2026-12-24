@@ -1,10 +1,7 @@
 import { roles } from '@/lib/content';
 import { closes, named, opens, period } from '@/lib/dates';
+import { tone } from '@/lib/tone';
 import { cn } from '@/lib/utils';
-
-/** Each role's colour, here and in the experience list. */
-export const tone = (role: { kind: string; to?: string }) =>
-  role.kind === 'education' ? 'bg-school text-white' : role.to ? 'bg-before text-on-now' : 'bg-now text-on-now';
 
 /** The career to scale, oldest first: a year is as wide as any other, and a tick marks each new year.
     Every part leads to its entry below. */
@@ -16,7 +13,7 @@ export default function Timeline() {
   const years = Array.from({ length: Math.floor(today) - Math.floor(first) }, (_, i) => Math.floor(first) + i + 1);
 
   return (
-    <nav aria-label="Career timeline" className="draw">
+    <nav aria-label="Career timeline">
       <ol className="relative h-16 sm:h-[4.5rem]">
         {line.map((role, i) => {
           const from = at(opens(role.from));
@@ -32,7 +29,7 @@ export default function Timeline() {
                   !role.to && 'mr-0',
                 )}
               >
-                <strong className="text-xs font-semibold min-[22.5rem]:text-sm sm:text-base">{role.org}</strong>
+                <strong className="text-xs font-semibold max-[17rem]:[font-stretch:80%] min-[22.5rem]:text-sm sm:text-base">{role.org}</strong>
                 <span className="hidden text-[0.9375rem] md:block">{role.title}</span>
                 <span className="sr-only">, {period(role)}</span>
               </a>
@@ -40,9 +37,9 @@ export default function Timeline() {
           );
         })}
       </ol>
-      <div aria-hidden="true" className="relative mt-2 h-9 text-xs text-field-muted min-[20rem]:text-sm">
+      <div aria-hidden="true" className="relative mt-2 h-9 text-xs text-muted-foreground min-[20rem]:text-sm">
         {years.map((year) => (
-          <span key={year} className="absolute top-0 h-1.5 w-px bg-field-line" style={{ left: at(year) + '%' }} />
+          <span key={year} className="absolute top-0 h-1.5 w-px bg-input" style={{ left: at(year) + '%' }} />
         ))}
         {line.map((role) => (
           <span key={role.id} className="absolute top-3 whitespace-nowrap" style={{ left: at(opens(role.from)) + '%' }}>

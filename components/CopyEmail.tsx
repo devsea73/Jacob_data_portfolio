@@ -16,7 +16,7 @@ export default function CopyEmail() {
     }
   };
   return (
-    <Button type="button" variant="field" size="sm" aria-label="Copy the email address" className="print:hidden" onClick={copy}>
+    <Button type="button" variant="field" size="sm" aria-label="Copy the email address" className="noscript:hidden print:hidden" onClick={copy}>
       <CopyIcon /> Copy
     </Button>
   );

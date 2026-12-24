@@ -31,6 +31,8 @@
   --before: #8fd0cf;
   --now: #f5b14c;
   --on-now: #0b2227;
+  /* wrong orders in the pipeline */
+  --bad: #ff9a87;
 }
 
 .dark {
@@ -53,6 +55,7 @@
 
 @theme inline {
   --font-sans: var(--font-mona), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Code', 'SF Mono', Menlo, Consolas, monospace;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -78,6 +81,7 @@
   --color-before: var(--before);
   --color-now: var(--now);
   --color-on-now: var(--on-now);
+  --color-bad: var(--bad);
 }
 
 @layer base {
@@ -162,10 +166,13 @@
   -webkit-print-color-adjust: exact;
 }
 
-/* On arrival the career draws itself once, from the first year to today. */
-@utility draw {
-  @media (prefers-reduced-motion: no-preference) {
-    animation: draw 1.1s cubic-bezier(0.65, 0, 0.2, 1) 0.15s backwards;
+/* The career draws itself once, from the first year to today, when the reader gets to it (Draw.tsx). */
+@media screen {
+  [data-draw='wait'] > * {
+    clip-path: inset(0 100% 0 0);
+  }
+  [data-draw='go'] > * {
+    animation: draw 1.1s cubic-bezier(0.65, 0, 0.2, 1) backwards;
   }
 }
 @keyframes draw {

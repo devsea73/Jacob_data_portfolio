@@ -8,7 +8,7 @@ import { Button } from './ui/button';
 export default function ThemeToggle() {
   const { resolvedTheme, setTheme } = useTheme();
   return (
-    <Button type="button" variant="field-ghost" size="icon" aria-label="Switch between light and dark" title="Switch between light and dark" onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}>
+    <Button type="button" variant="field-ghost" size="icon" className="noscript:hidden" aria-label="Switch between light and dark" title="Switch between light and dark" onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}>
       <MoonIcon className="size-5 dark:hidden" />
       <SunIcon className="hidden size-5 dark:block" />
     </Button>

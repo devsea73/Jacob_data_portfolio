@@ -10,19 +10,10 @@ export const profile = {
   linkedin: 'https://www.linkedin.com/in/jacob-a-205185288',
   linkedinLabel: 'linkedin.com/in/jacob-a-205185288',
   headline: 'I design and scale cloud-native data platforms for healthcare, real-time analytics and generative AI.',
-  intro: 'I modernize legacy platforms, lead engineering teams and deliver reliable data products.',
+  intro: '9+ years: Elevance Health since 2020, Apple before that.',
   /** The whole summary, for the résumé page. */
   summary:
     'Senior Data Engineer with 9+ years of experience. Expertise in Databricks, Snowflake, Python, PySpark, SQL and enterprise lakehouse architecture across cloud platforms, with a strong background in distributed ETL/ELT, real-time data processing, dimensional modeling, data governance and AI/ML data engineering. I modernize legacy platforms, lead engineering teams and deliver reliable data products for analytics and generative AI.',
-  /** The facts beside the headline. */
-  facts: [
-    { label: 'Now', items: ['Senior Data Engineer at Elevance Health'] },
-    { label: 'Leads', items: ['A team of five data engineers'] },
-    { label: 'Platforms', items: ['Databricks', 'Snowflake'] },
-    { label: 'Languages', items: ['Python', 'Scala', 'PySpark', 'SQL'] },
-    { label: 'Industry', items: ['Healthcare'] },
-    { label: 'Experience', items: ['9+ years'] },
-  ],
 };
 
 export type Highlight = { lead: string; text: string };
@@ -36,7 +27,7 @@ export type Role = {
   to?: string;
   city?: string;
   summary: string;
-  /** the main tools, shown under the dates */
+  /** the main tools, shown under the dates: each should come up in the highlights, where it gets marked */
   tools?: string[];
   highlights: Highlight[];
 };
@@ -51,7 +42,7 @@ export const roles: Role[] = [
     title: 'Senior Data Engineer',
     from: '2020-10',
     summary: 'A healthcare lakehouse on Databricks and Snowflake, and the team of five that builds it.',
-    tools: ['Databricks', 'Snowflake', 'Spark', 'Kafka', 'dbt', 'Airflow', 'Terraform', 'Kubernetes', 'MLflow', 'Power BI'],
+    tools: ['Python', 'SQL', 'Databricks', 'Snowflake', 'Spark', 'Kafka', 'dbt', 'Airflow', 'Terraform', 'Kubernetes', 'MLflow', 'Power BI'],
     highlights: [
       { lead: 'Lakehouse', text: 'Architected and modernized an enterprise healthcare lakehouse on Databricks, Delta Lake and cloud object storage, with Medallion Architecture unifying claims, pharmacy, member, provider and clinical data.' },
       { lead: 'Leadership', text: 'Lead a team of five data engineers: architecture decisions, engineering standards, mentoring, code reviews and Agile delivery with product, analytics and data science.' },
@@ -67,11 +58,17 @@ export const roles: Role[] = [
     id: 'apple',
     kind: 'work',
     org: 'Apple',
-    title: 'Senior Software Engineer',
+    title: 'Software Engineer',
     from: '2017-08',
     to: '2020-09',
-    summary: 'Data engineering, centered on data pipelines.',
-    highlights: [], // to add, from Jacob: what was built there, with which tools, and what it improved
+    summary: 'Data engineering on Apple’s business data, the kind that sales, retail and finance run on.',
+    tools: ['Python', 'SQL', 'Spark', 'Hadoop', 'Kafka', 'Airflow'],
+    highlights: [
+      { lead: 'Pipelines', text: 'The focus of the role: data pipelines in Python and SQL, with Spark and Hadoop to process large data sets, Kafka to carry events and Airflow to schedule the runs.' },
+      { lead: 'Warehouse & models', text: 'Designed the data warehouse tables and data models that analysts and reports work from.' },
+      { lead: 'Data quality', text: 'Tested the data, set up alerts and dashboards, and found and fixed failures.' },
+      { lead: 'Data tools', text: 'Built APIs, services and self-serve tools that other teams used to get data.' },
+    ],
   },
   {
     id: 'fontbonne',
@@ -90,7 +87,7 @@ export const roles: Role[] = [
 export const skills: { group: string; items: string[] }[] = [
   { group: 'Languages', items: ['Python', 'Scala', 'PySpark', 'SQL'] },
   { group: 'Platforms & databases', items: ['Databricks', 'Delta Lake', 'Unity Catalog', 'Snowflake', 'PostgreSQL'] },
-  { group: 'Data engineering', items: ['Spark', 'Spark SQL', 'Kafka', 'dbt', 'Fivetran', 'Auto Loader', 'Structured Streaming', 'REST APIs', 'CDC', 'ETL/ELT'] },
+  { group: 'Data engineering', items: ['Spark', 'Spark SQL', 'Hadoop', 'Kafka', 'dbt', 'Fivetran', 'Auto Loader', 'Structured Streaming', 'REST APIs', 'CDC', 'ETL/ELT'] },
   { group: 'Architecture & modeling', items: ['Lakehouse', 'Medallion', 'Dimensional modeling', 'Star schema', 'SCD Type 2', 'Fact & dimension tables', 'Data marts'] },
   { group: 'Orchestration & governance', items: ['Airflow', 'Databricks Workflows', 'Unity Catalog', 'Lineage', 'RBAC', 'Data quality', 'PHI protection'] },
   { group: 'AI/ML & generative AI', items: ['MLflow', 'RAG', 'Databricks Vector Search', 'LangChain', 'LangGraph'] },

@@ -67,20 +67,20 @@
 }
 
 /* one page, on Letter and A4 */
-@page { margin: 10mm 14mm; }
+@page { margin: 8.5mm 14mm; }
 @media print {
   .bar { display: none; }
   .desk { min-height: 0; padding: 0; background: none; color: #000; }
-  .sheet { max-width: none; padding: 0; border-radius: 0; box-shadow: none; font-size: 9.3pt; font-stretch: 92%; line-height: 1.33; }
+  .sheet { max-width: none; padding: 0; border-radius: 0; box-shadow: none; font-size: 9.2pt; font-stretch: 92%; line-height: 1.3; }
   .sheet h1 { font-size: 20pt; font-stretch: 100%; letter-spacing: normal; } /* any tighter, and programs reading the PDF miss the space */
   .role { margin-top: 1pt; font-size: 12pt; color: #333; }
-  .contact { margin-top: 5pt; }
-  .sheet h2 { margin: 8pt 0 4pt; padding-bottom: 2pt; font-size: 11.5pt; break-after: avoid; }
+  .contact { margin-top: 4pt; }
+  .sheet h2 { margin: 5.5pt 0 3pt; padding-bottom: 2pt; font-size: 11.5pt; break-after: avoid; }
   .entry h3 { font-size: 10pt; }
-  .entry + .entry { margin-top: 8pt; }
-  .entry ul { gap: 2.5pt; margin-top: 4pt; padding-left: 13pt; }
+  .entry + .entry { margin-top: 6pt; }
+  .entry ul { gap: 1.5pt; margin-top: 2.5pt; padding-left: 13pt; }
   .entry li, .skills > div { break-inside: avoid; }
-  .skills { gap: 2.5pt; }
+  .skills { gap: 2pt; }
   .skills > div { grid-template-columns: 172px 1fr; }
   .when { color: #333; }
 }

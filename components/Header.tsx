@@ -12,6 +12,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 
 const SECTIONS = [
   { id: 'experience', label: 'Experience' },
+  { id: 'sql', label: 'SQL' },
   { id: 'skills', label: 'Skills' },
   { id: 'contact', label: 'Contact' },
 ];
@@ -52,9 +53,9 @@ export default function Header() {
   };
   return (
     <header className="pinned z-40 bg-field text-field-foreground print:hidden">
-      <div className="wrap flex h-16 items-center gap-2">
+      <div className="wrap flex h-16 items-center gap-1 min-[20rem]:gap-2">
         <a href="#top" className="mr-auto inline-flex h-11 items-center gap-2.5 font-semibold whitespace-nowrap min-[20rem]:text-lg">
-          <LogoMark className="size-7" />
+          <LogoMark className="size-7 max-[17rem]:hidden" />
           {profile.name}
           <span className="sr-only">, back to the top</span>
         </a>
@@ -67,6 +68,7 @@ export default function Header() {
               className={cn(
                 'relative inline-flex h-11 items-center px-4 text-field-muted transition-colors hover:text-field-foreground',
                 'after:absolute after:inset-x-4 after:bottom-1.5 after:h-0.5 after:origin-left after:scale-x-0 after:bg-now after:transition-transform aria-[current]:text-field-foreground aria-[current]:after:scale-x-100',
+                id === 'sql' && 'noscript:hidden',
               )}
             >
               {label}
@@ -81,7 +83,7 @@ export default function Header() {
         </Button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button ref={menu} type="button" variant="field-ghost" size="icon" className="-mr-2 md:hidden" aria-label="Menu">
+            <Button ref={menu} type="button" variant="field-ghost" size="icon" className="-mr-2 md:hidden noscript:hidden" aria-label="Menu">
               <MenuIcon className="size-5" />
             </Button>
           </DropdownMenuTrigger>
