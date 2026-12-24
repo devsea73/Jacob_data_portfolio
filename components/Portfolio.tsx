@@ -1,29 +1,46 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useEffect, useState } from 'react';
-import type { Role } from '@/lib/content';
+import { catchError } from 'next/error';
+import { useEffect, useState, type ReactNode } from 'react';
+import { roles, type Role } from '@/lib/content';
 import type { Glyphs } from '@/lib/icons';
-import { initGlass, initReveals } from '@/lib/scenes';
+import { initGlass } from '@/lib/scenes';
 import { initScroll } from '@/lib/scroll';
 import Contact from './Contact';
 import Experience from './Experience';
 import Header, { PAGES } from './Header';
 import Profile from './Profile';
-import { Decode } from './Scramble';
 import Scrollbar from './Scrollbar';
 
 // The globe needs WebGL and reads `window` when it loads, so it renders only in the browser.
 const Earth = dynamic(() => import('./Earth'), { ssr: false });
 
-/** Three screens over one Earth. Scrolling pages from screen to screen (lib/scroll.ts); the
-    screen crossing the middle of the window decides where the globe looks. */
-export default function Portfolio({ glyphs }: { glyphs: Glyphs }) {
+/** Can this browser draw the globe at a decent speed? (Not without a graphics card's help: many
+    office and virtual machines have none.) */
+function canDraw() {
+  try {
+    const gl = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true });
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
+    return !!gl;
+  } catch {
+    return false;
+  }
+}
+
+// And if it fails all the same, the page carries on with the still picture.
+const Optional = catchError(() => null);
+
+/** Four screens over one Earth. Scrolling pages from screen to screen (lib/scroll.ts); the screen
+    crossing the middle of the window decides where the globe looks. */
+export default function Portfolio({ glyphs, platform }: { glyphs: Glyphs; platform: ReactNode }) {
   const [section, setSection] = useState(0);
-  const [role, setRole] = useState<Role['id']>('elevance');
+  const [role, setRole] = useState<Role['id']>(roles[0].id);
+  const [globe, setGlobe] = useState(false);
 
   useEffect(() => {
-    const stop = [initScroll(), initGlass(), initReveals()];
+    setGlobe(canDraw());
+    const stop = [initScroll(), initGlass()];
     return () => stop.forEach((f) => f());
   }, []);
 
@@ -40,26 +57,32 @@ export default function Portfolio({ glyphs }: { glyphs: Glyphs }) {
     return () => io.disconnect();
   }, []);
 
-  // page-wide styles follow the screen (globals.css: the pager steps aside for the footer)
+  // page-wide styles follow the screen (globals.css)
   useEffect(() => {
     document.documentElement.dataset.screen = String(section);
   }, [section]);
 
   return (
     <>
-      <Earth section={section} role={role} glyphs={glyphs} />
+      <a className="skip" href="#main">
+        Skip to content
+      </a>
+      <div className="earth" data-live={globe || undefined} aria-hidden="true">
+        {/* eslint-disable-next-line @next/next/no-img-element -- its size is the globe's size */}
+        <img className="earth__poster" src="/globe/poster.webp" alt="" width={900} height={900} fetchPriority="high" />
+        {globe && (
+          <Optional>
+            <Earth section={Math.min(section, 2)} role={role} glyphs={glyphs} />
+          </Optional>
+        )}
+      </div>
       <Header section={section} />
-      <main>
+      <main id="main">
         <Profile />
         <Experience role={role} onRole={setRole} />
+        {platform}
         <Contact />
       </main>
-      <p className="pager" aria-hidden="true">
-        <b>{String(section + 1).padStart(2, '0')}</b> / 03{' '}
-        <span>
-          <Decode text={PAGES[section].label} duration={0.7} now />
-        </span>
-      </p>
       <Scrollbar />
     </>
   );

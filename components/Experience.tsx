@@ -2,13 +2,11 @@
 
 import { useRef, type KeyboardEvent } from 'react';
 import { places, roles, type Role } from '@/lib/content';
-import { Decode } from './Scramble';
+import { ArrowDown } from './Icons';
 
 /** Screen 2: the career, one role at a time. Picking a role turns the globe to its city. */
 export default function Experience({ role, onRole }: { role: Role['id']; onRole: (id: Role['id']) => void }) {
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
-  const current = roles.find((r) => r.id === role)!;
-  const where = places[current.place];
 
   // arrow keys move between the tabs, as a tab list should
   const onKey = (e: KeyboardEvent, i: number) => {
@@ -23,13 +21,9 @@ export default function Experience({ role, onRole }: { role: Role['id']; onRole:
   return (
     <section className="page page--experience" id="experience" data-page aria-labelledby="experience-title">
       <div className="page__inner">
-        <div className="experience" data-earth-clip>
-          <p className="hud reveal">
-            <span className="hud__dot" aria-hidden="true" />
-            <Decode text="9+ years · healthcare and SaaS" />
-          </p>
+        <div className="experience">
           <h2 id="experience-title" className="title reveal">
-            <Decode text="Experience" every={[11, 18]} />
+            Experience
           </h2>
 
           <div className="roles reveal" role="tablist" aria-label="Roles">
@@ -43,45 +37,54 @@ export default function Experience({ role, onRole }: { role: Role['id']; onRole:
                 role="tab"
                 id={'tab-' + r.id}
                 aria-selected={r.id === role}
-                aria-controls="role-panel"
+                aria-controls={'panel-' + r.id}
                 tabIndex={r.id === role ? 0 : -1}
                 className="roles__tab"
                 onClick={() => onRole(r.id)}
                 onKeyDown={(e) => onKey(e, i)}
               >
-                <span className="roles__when">{r.when}</span>
                 <strong>{r.org}</strong>
                 <span className="roles__title">{r.title}</span>
+                <span className="roles__when">{r.when}</span>
               </button>
             ))}
           </div>
 
-          {/* the panel is drawn afresh for each role, so it fades in (globals.css) */}
-          <div className="reveal">
-          <div className="role" id="role-panel" role="tabpanel" aria-labelledby={'tab-' + role} data-glass key={role}>
-            <div className="role__head">
-              <h3>
-                <Decode text={current.title} duration={0.9} /> <span>· {current.org}</span>
-              </h3>
-              <p className="role__where">
-                <Decode text={`${current.when} · ${where.sub}, ${where.name}`} duration={1} delay={0.1} />
-              </p>
-            </div>
-            <p className="role__summary">{current.summary}</p>
-            {current.highlights.length > 0 && (
-              <ul className="role__grid">
-                {current.highlights.map((h) => (
-                  <li key={h.lead}>
-                    <b>{h.lead}</b>
-                    <p>{h.text}</p>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
+          {/* every role's panel is here, one of them shown (globals.css) */}
+          <div className="panels reveal">
+            {roles.map((r) => (
+              <Panel key={r.id} role={r} on={r.id === role} />
+            ))}
           </div>
         </div>
       </div>
     </section>
+  );
+}
+
+function Panel({ role, on }: { role: Role; on: boolean }) {
+  const highlights = role.highlights.filter((h) => h.key);
+  return (
+    <div className="role" id={'panel-' + role.id} role="tabpanel" aria-labelledby={'tab-' + role.id} data-on={on || undefined} data-glass>
+      <h3>{role.title}</h3>
+      {/* a job's pin is the company's headquarters, not where Jacob worked: only a school's city goes here */}
+      <p className="role__where">{role.kind === 'work' ? role.org : `${role.org}, ${places[role.place].name}`}</p>
+      <p className="role__summary">{role.summary}</p>
+      {highlights.length > 0 && (
+        <ul className="role__grid">
+          {highlights.map((h) => (
+            <li key={h.lead}>
+              <h4>{h.lead}</h4>
+              <p>{h.text}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+      {role.platform && (
+        <a className="more" href="#platform">
+          See how the platform fits together <ArrowDown size={16} />
+        </a>
+      )}
+    </div>
   );
 }

@@ -1,39 +1,40 @@
 import { profile } from '@/lib/content';
-import { ArrowDown, ArrowRight } from './Icons';
-import { DIGITS, Decode, NOISE, Rotator } from './Scramble';
+import { ArrowDown, LinkedIn, Mail, Page } from './Icons';
+import { Rotator } from './Scramble';
 
-/** Screen 1: who Jacob is. The globe sits to the right, Kansas City lit, the stack in orbit. */
+/** Screen 1: who Jacob is and how to get in touch. The globe sits beside it, Kansas City lit, the stack in
+    orbit. The text is there from the first paint: nothing here waits for a script. */
 export default function Profile() {
+  const [first] = profile.name.split(' ');
   return (
     <section className="page page--profile" id="profile" data-page aria-labelledby="profile-title">
       <div className="page__inner">
         <div className="profile">
-          <p className="hud reveal">
-            <span className="hud__dot" aria-hidden="true" />
-            <span>
-              {profile.location} · <Rotator words={profile.tags} hold={3.4} />
-            </span>
-          </p>
-          <h1 id="profile-title" className="profile__name reveal">
-            <Decode text={profile.name} duration={1.5} every={[9, 15]} />
+          <h1 id="profile-title" className="profile__name">
+            {profile.name}
           </h1>
-          <p className="profile__headline reveal">
-            {profile.headline}
-            <br />
-            <Rotator className="rotator--caret profile__focus" words={profile.focus} />
+          <p className="profile__role">
+            {profile.role} <span>in {profile.location}</span>
           </p>
-          <p className="profile__summary reveal">{profile.summary}</p>
-          <div className="actions reveal">
-            <a className="btn btn--primary" href="#experience">
-              View experience <ArrowRight size={16} />
+          <p className="profile__headline">
+            {profile.headline} <Rotator className="rotator--caret profile__focus" words={profile.focus} />
+          </p>
+          <p className="profile__intro">{profile.intro}</p>
+          <div className="actions">
+            <a className="btn btn--primary" href={'mailto:' + profile.email}>
+              <Mail size={18} /> Email {first}
+            </a>
+            <a className="btn" href="/resume">
+              <Page size={18} /> Résumé
+            </a>
+            <a className="btn btn--round" href={profile.linkedin} target="_blank" rel="noopener noreferrer" aria-label={`${first} on LinkedIn (opens in a new tab)`}>
+              <LinkedIn size={18} />
             </a>
           </div>
-          <dl className="stats reveal">
-            {profile.stats.map(({ value, label }, i) => (
+          <dl className="stats">
+            {profile.stats.map(({ value, label }) => (
               <div key={label}>
-                <dt>
-                  <Decode text={value} chars={/^[\d+]+$/.test(value) ? DIGITS : NOISE} delay={0.3 + i * 0.15} />
-                </dt>
+                <dt>{value}</dt>
                 <dd>{label}</dd>
               </div>
             ))}

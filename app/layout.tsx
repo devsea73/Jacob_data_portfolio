@@ -10,7 +10,7 @@ const urbanist = Urbanist({
   display: 'swap',
 });
 
-// for the instrument-style labels: coordinates, dates, section numbers
+// for the instruments: the flight card, the plane's tag, the names in orbit
 const mono = JetBrains_Mono({
   subsets: ['latin'],
   weight: ['500'],
@@ -18,26 +18,33 @@ const mono = JetBrains_Mono({
   display: 'swap',
 });
 
+const title = profile.name + ' · ' + profile.role;
+const description =
+  `${profile.name}, ${profile.role.toLowerCase()} in ${profile.location}: ` +
+  '9+ years building cloud data platforms on Databricks and Snowflake, for healthcare, real-time analytics and generative AI.';
+
+// The site's own address, so that shared links and search results point to it. Vercel fills this in by
+// itself; anywhere else, set SITE_URL when building (https://example.com).
+const site = process.env.SITE_URL;
+
 export const metadata: Metadata = {
-  title: profile.name + ' · ' + profile.role,
-  description:
-    profile.name + ', ' + profile.role.toLowerCase() + ' in ' + profile.location + ': ' +
-    '9+ years building cloud data platforms on Databricks and Snowflake for healthcare and SaaS.',
+  ...(site && { metadataBase: new URL(site) }),
+  title: { default: title, template: `%s · ${profile.name}` },
+  description,
+  authors: [{ name: profile.name }],
   icons: { icon: '/icon.svg' },
+  openGraph: { type: 'website', siteName: profile.name, title, description, locale: 'en_US' }, // its picture: app/opengraph-image.png
+  twitter: { card: 'summary_large_image', title, description },
 };
 
 export const viewport: Viewport = {
   themeColor: '#050a16',
-  viewportFit: 'cover',
+  viewportFit: 'cover', // globals.css keeps the text clear of a notch (--left, --right)
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={urbanist.variable + ' ' + mono.variable} suppressHydrationWarning>
-      <head>
-        {/* Marks that scripts run, before anything paints, so reveal animations can start hidden. */}
-        <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} />
-      </head>
+    <html lang="en" className={urbanist.variable + ' ' + mono.variable}>
       <body>{children}</body>
     </html>
   );

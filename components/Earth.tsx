@@ -1,25 +1,27 @@
 'use client';
 
-/* The Earth behind all three screens, drawn by react-globe.gl (three.js) with NASA's night-lights
-   imagery. It stays fixed while the page scrolls and moves to a new view for each screen:
-     1. Profile    the globe on the right, swaying gently, the stack's logos in orbit, each place of
-                   the career pinned with a badge for what it was (home, the degree, Notion, Elevance
-                   Health) and a plane touring them: St. Louis, San Francisco, Indianapolis;
-     2. Experience closer in, the selected role's move framed on the left: the plane boards, flies
+/* The Earth behind the screens, drawn by react-globe.gl (three.js) with NASA's night-lights imagery.
+   It stays fixed while the page scrolls and has three views:
+     0. Profile    the globe beside the text, swaying gently, home pinned and the stack's logos in
+                   orbit. If a move of the career is long enough to read from here, a plane tours it;
+     1. Experience closer in, the selected role's move framed beside the text: the plane boards, flies
                    it once with the camera following, lands and stays, a flight card keeping count;
-     3. Skills     a low horizon along the bottom of the screen, the logos still in orbit.
-   It takes no pointer input: the page scrolls over it. */
+     2. Horizon    (platform, skills & contact) the bare top of the globe along the bottom of the
+                   screen, so nothing runs behind the text. On a phone those screens cover it, so it
+                   stops drawing.
+   It takes no pointer input: the page scrolls over it. Until it is ready, and wherever it can't be
+   drawn, its still picture stands in (.earth__poster, components/Portfolio.tsx). */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Globe, { type GlobeMethods } from 'react-globe.gl';
-import { Color, MeshPhongMaterial } from 'three';
+import { Color, MeshPhongMaterial, type PerspectiveCamera } from 'three';
 import { orbit, places, roles, type PlaceId, type Role } from '@/lib/content';
 import { cart, cruise, flightPath, geo, greatCircle, milesBetween, project, type LatLng } from '@/lib/flight';
 import type { Glyph, Glyphs } from '@/lib/icons';
-import { prefersReducedMotion } from '@/lib/motion';
+import { clamp, easeInOutCubic, prefersReducedMotion } from '@/lib/motion';
 import FlightCard, { grouped, milesText, type Move, type Status } from './FlightCard';
 
 const RAD = Math.PI / 180;
-const TURN_MS = 1600; // how long the move between screens takes (keep in step with globals.css)
+const TURN_MS = 1600; // how long the move between screens takes
 
 /* The orbit: a ring tilted `tilt`° to the equator, crossing it northbound at `node`° longitude,
    `alt` globe radii up. The stack is spread evenly round it and goes once round in `lap` seconds. */
@@ -30,7 +32,7 @@ function onOrbit(theta: number) {
   const lng = ORBIT.node + Math.atan2(Math.cos(i) * Math.sin(t), Math.cos(t)) / RAD;
   return { lat: Math.asin(Math.sin(i) * Math.sin(t)) / RAD, lng: ((lng + 540) % 360) - 180 };
 }
-const TRACK = Array.from({ length: 181 }, (_, k) => onOrbit(k * 2));
+const PATH = [{ points: Array.from({ length: 181 }, (_, k) => onOrbit(k * 2)) }];
 
 type Sat = { kind: 'sat'; id: string; name: string; glyph: Glyph; lat: number; lng: number };
 type Spot = { kind: 'place'; id: PlaceId; name: string; sub: string; glyph: Glyph; lat: number; lng: number };
@@ -40,15 +42,20 @@ type Side = 'right' | 'left' | 'above' | 'below';
 type Labelled = HTMLElement & { widths?: { full: number } };
 type Box = number[];
 
-/* The career, as moves between the places it happened: Fontbonne to Notion, Notion to Elevance,
-   each in the year the new role began. */
+/* The career, as moves between the places it happened, each in the year the new role began: taken from
+   the roles (lib/content.ts), oldest first. */
 type Link = { from: PlaceId; to: PlaceId; role: Role['id']; year: string; miles: number };
 const roleOf = (id: Role['id']) => roles.find((r) => r.id === id)!;
-const yearOf = (id: Role['id']) => roleOf(id).when.match(/\d{4}/)![0];
-const link = (from: PlaceId, to: PlaceId, role: Role['id']): Link => ({ from, to, role, year: yearOf(role), miles: milesBetween(places[from], places[to]) });
-const LINKS: Link[] = [link('stl', 'sf', 'notion'), link('sf', 'indy', 'elevance')];
+const years = (r: Role) => r.when.match(/\d{4}/g) ?? [''];
+const CAREER = [...roles].reverse();
+const LINKS: Link[] = CAREER.slice(1)
+  .map((r, k) => ({ from: CAREER[k].place, to: r.place, role: r.id, year: years(r)[0] }))
+  .filter((l) => l.from !== l.to)
+  .map((l) => ({ ...l, miles: milesBetween(places[l.from], places[l.to]) }));
 const PLACE_IDS = Object.keys(places) as PlaceId[];
-const GRADUATED = roleOf('fontbonne').when.match(/\d{4}/g)!.pop()!;
+/* What the plane's tag says before the first move. */
+const [FIRST] = CAREER;
+const SET_OUT = `${places[FIRST.place].code} · ${FIRST.kind === 'education' ? `Class of ${years(FIRST).at(-1)}` : FIRST.org}`;
 
 /* A place's badge stands on a short stem over its dot (leaving the dot for the plane to land on).
    It leans aside where it would cover another: these are the ways it can lean, in degrees from
@@ -59,10 +66,13 @@ const LEANS = { left: [-90, -128, -152, -52, -28, 90, 128, 52], right: [-90, -52
 /* ---- the flights ------------------------------------------------------------------------------ */
 
 const ARC_SCALE = 0.5; // how high an arc rises for its length (arcAltitudeAutoScale)
-const FLY_MS = { tour: 4800, move: 5600 }; // one move, wheels up to touchdown
+const TOUR_MILES = 600; // a shorter hop can't be made out on the whole globe: the tour leaves it out
+/** One move, wheels up to touchdown: a short hop takes less time than a flight across the country. */
+const flyMs = (loop: boolean, miles: number) => (loop ? 4800 : Math.min(5600, 2600 + 1.7 * miles));
 const HOLD_MS = 1500; // on the ground between moves, on the tour
 const PARK_MS = 5200; // parked at the end of the tour before it starts again
 const AWAY_MS = 900; // the trails wipe away and the plane fades out
+const FADE_MS = 600; // a mark is gone by then: it fades out in 500 (globals.css: .sat)
 const PATHS = LINKS.map((l) => flightPath(places[l.from], places[l.to], ARC_SCALE));
 
 /** What the plane flies: on the first and last screens the whole career, round and round; on the
@@ -70,10 +80,12 @@ const PATHS = LINKS.map((l) => flightPath(places[l.from], places[l.to], ARC_SCAL
     first role has no move into it: the plane waits where the route starts. */
 type Plan = { legs: number[]; loop: boolean; before: number };
 function planFor(key: Role['id'] | 'tour'): Plan {
-  if (key === 'tour') return { legs: LINKS.map((_, k) => k), loop: true, before: 0 };
+  if (key === 'tour') return { legs: LINKS.flatMap((l, k) => (l.miles >= TOUR_MILES ? [k] : [])), loop: true, before: 0 };
   const own = LINKS.findIndex((l) => l.role === key);
   return own >= 0 ? { legs: [own], loop: false, before: own } : { legs: [], loop: false, before: 0 };
 }
+/** The places pinned on the first screen: home, and the stops of the tour if there is one. */
+const PINNED = new Set<string>(['kc', ...planFor('tour').legs.flatMap((k) => [LINKS[k].from, LINKS[k].to])]);
 type Phase = 'board' | 'fly' | 'arrived' | 'away';
 type Flight = { plan: Plan; leg: number; phase: Phase; since: number; wait: number };
 
@@ -81,63 +93,76 @@ type Flight = { plan: Plan; leg: number; phase: Phase; since: number; wait: numb
     `b` (shares of the way); `done` once it is behind the plane. */
 type Arc = { kind: 'plan' | 'trail'; from: PlaceId; to: PlaceId; a: number; b: number; done: boolean };
 
-type Pulse = { lat: number; lng: number; warm?: boolean; burst?: boolean };
+type Pulse = { lat: number; lng: number; warm?: boolean; burst?: boolean; unseen?: boolean };
 // one pulse object per place, so a ring keeps its rhythm while the others come and go
 const pulseAt = (id: PlaceId): Pulse => ({ lat: places[id].lat, lng: places[id].lng, warm: id !== 'kc' });
-const PULSE: Record<PlaceId, Pulse> = { kc: pulseAt('kc'), stl: pulseAt('stl'), sf: pulseAt('sf'), indy: pulseAt('indy') };
+const PULSE = Object.fromEntries(PLACE_IDS.map((id) => [id, pulseAt(id)])) as Record<PlaceId, Pulse>;
+/* What a view doesn't show stays in the scene, invisible. Taking it out would throw away the shader it
+   is drawn with, and compiling that again when it comes back stalls the page in mid-glide. */
+const UNSEEN = 'rgba(0, 0, 0, 0)';
+const UNSEEN_PULSE: Pulse = { ...pulseAt('kc'), unseen: true };
 
 const easeInOutSine = (t: number) => (1 - Math.cos(Math.PI * Math.min(1, Math.max(0, t)))) / 2;
 
 /* ---- where the camera looks from, for each screen ---------------------------------------------- */
 
-/** The canvas is this many screens tall (globals.css: it overhangs the screen top and bottom), so
-    the globe can rise from below the screen edge without the canvas cutting it off. */
+/** The picture is composed on a frame this many screens tall, of which the canvas shows the screen
+    (`setViewOffset`): the longer lens keeps the globe round, and it can sit half out of view. */
 const VIEW = 1.5;
-/** The altitude, in globe radii, at which the globe's radius on screen is `r` px, in a canvas `H` px
-    tall (the camera sees 25° either side of centre, vertically). */
-const altitudeFor = (r: number, H: number) => 1 / Math.sin(Math.atan((r * Math.tan(25 * RAD)) / (H / 2))) - 1;
+/** The altitude, in globe radii, at which the globe's radius on screen is `r` px, on a screen `h` px
+    tall (the camera sees 25° either side of centre, vertically, over the whole frame). */
+const altitudeFor = (r: number, h: number) => 1 / Math.sin(Math.atan((r * Math.tan(25 * RAD)) / ((VIEW * h) / 2))) - 1;
 /** How far south of a route the camera sits, in degrees, so its arc rises up the screen. */
 const TILT = 16;
+/** The still picture is this many times as wide as the globe in it, to hold the atmosphere's glow. */
+const POSTER = 1.3;
 
+/** The screen, in px: where the first screen's text ends (`from`) and the experience screen's begins
+    (`clip`), and where the globe goes on the first screen, which is where its still picture is
+    (.earth__poster, placed by globals.css): `x`, `y` from the middle of the screen, `r` its radius. */
+type Size = { w: number; h: number; narrow: boolean; from: number; clip: number; hero: { x: number; y: number; r: number } };
+/** The layout with the globe above the text, not beside it (keep in step with globals.css). */
+const NARROW = '(max-width: 899px) and (min-height: 501px), (max-width: 599px)';
 type Pose = { lat: number; lng: number; altitude: number; x: number; y: number; section: number; track?: (s: number) => LatLng };
 
-/** Where the globe sits for a screen: its centre `x`, `y` px from the middle of the screen and its
-    radius a share of the screen height, or of the width on a phone so the orbit fits across.
-    `clip` is where the text column starts, on the experience screen. */
-function poseFor(section: number, role: Role['id'], w: number, H: number, clip: number): Pose {
-  const h = H / VIEW; // the screen
-  const narrow = w < 900;
+/** Where the globe sits for a view: its centre `x`, `y` px from the middle of the screen, and how far
+    away. */
+function poseFor(section: number, role: Role['id'], size: Size): Pose {
+  const { w, h, hero } = size;
+  if (section === 1) return movePose(role, size);
   if (section === 2) {
-    // a horizon: the top of the globe rises out of the bottom of the screen
-    const r = (narrow ? 0.5 : 0.52) * h;
-    return { lat: -13, lng: -95, altitude: altitudeFor(r, H), x: 0, y: (narrow ? 0.76 : 0.7) * h + r - h / 2, section };
+    // a horizon: the top of a large globe along the bottom of the screen, North America on its rim
+    // (lower in a short or narrow window, where the text comes down further)
+    const r = 1.7 * h;
+    const top = (h < 800 || w < 1280 ? 0.92 : 0.87) * h;
+    return { lat: 6, lng: -95, altitude: altitudeFor(r, h), x: 0, y: top + r - h / 2, section };
   }
-  if (section === 1) return movePose(role, w, H, clip);
-  const r = narrow ? Math.min(0.33 * h, w / 2.4) : 0.33 * h;
-  return { lat: 28, lng: -97, altitude: altitudeFor(r, H), x: narrow ? 0 : 0.22 * w, y: narrow ? -0.25 * h : 0.01 * h, section };
+  return { lat: 28, lng: -97, altitude: altitudeFor(hero.r, h), x: hero.x, y: hero.y, section };
 }
 
 /** The experience screen: close in on the selected role's move, framed in the space beside the text
     (above it, on a phone). The camera sits south of the route and, as the plane flies, slides along
     with it (`track`, by how far the plane has come), so the move stays in frame from end to end. */
-function movePose(role: Role['id'], w: number, H: number, clip: number): Pose {
-  const h = H / VIEW;
-  const narrow = w < 900;
+function movePose(role: Role['id'], { w, h, narrow, clip }: Size): Pose {
   const own = LINKS.find((l) => l.role === role);
-  const [a, b] = own ? [places[own.from], places[own.to]] : [places.stl, places.stl];
+  const here = places[roleOf(role).place];
+  const [a, b] = own ? [places[own.from], places[own.to]] : [here, here];
   const { at } = greatCircle(a, b);
+  // a short hop is seen from closer in, and from further south to keep the horizon in the picture
+  const near = clamp(1400 / (own ?? LINKS[0] ?? { miles: 1400 }).miles, 1, 1.7);
+  const tilt = TILT + 20 * (near - 1);
   const track = (s: number) => {
     const m = at(0.42 + 0.16 * s);
-    return { lat: m.lat - TILT, lng: m.lng };
+    return { lat: m.lat - tilt, lng: m.lng };
   };
-  // as large as the canvas allows (with room for the atmosphere), a little smaller for a single place
-  const r = (narrow ? Math.min(0.8 * w, 0.36 * h) : Math.min(0.44 * w, 0.66 * h)) * (own ? 1 : 0.82);
-  const altitude = altitudeFor(r, H);
+  // (a little smaller for a single place)
+  const r = (narrow ? Math.min(0.8 * w, 0.36 * h) : Math.min(0.44 * w, 0.66 * h)) * near * (own ? 1 : 0.86);
+  const altitude = altitudeFor(r, h);
   // the route as the camera sees it halfway, and where on the screen it should be
   const points = own ? flightPath(a, b, ARC_SCALE).getPoints(16) : [cart(a)];
-  const seen = points.map((v) => project(track(0.5), 1 + altitude, H, v));
+  const seen = points.map((v) => project(track(0.5), 1 + altitude, VIEW * h, v));
   const span = (k: 'x' | 'y') => (Math.min(...seen.map((q) => q[k])) + Math.max(...seen.map((q) => q[k]))) / 2;
-  const [tx, ty] = narrow ? [0, -0.24 * h] : [(clip || 0.43 * w) / 2 - w / 2, -0.04 * h];
+  const [tx, ty] = narrow ? [0, -0.26 * h] : [(clip || 0.43 * w) / 2 - w / 2, -0.06 * h];
   const look = track(0);
   return { lat: look.lat, lng: look.lng, altitude, x: tx - span('x'), y: ty - span('y'), section: 1, track };
 }
@@ -231,6 +256,7 @@ const arcColor = (d: object) => {
 // and one wider burst as the plane touches down.
 const ringColor = (d: object) => {
   const p = d as Pulse;
+  if (p.unseen) return UNSEEN;
   if (p.burst) return (t: number) => `rgba(255, 222, 176, ${((1 - t) ** 1.3).toFixed(3)})`;
   return (t: number) => (p.warm ? `rgba(255, 180, 94, ${1 - t})` : `rgba(94, 242, 214, ${1 - t})`);
 };
@@ -243,7 +269,7 @@ export default function Earth({ section, role, glyphs }: { section: number; role
   const box = useRef<HTMLDivElement>(null);
   const hud = useRef<HTMLParagraphElement>(null);
   const card = useRef<HTMLDivElement>(null);
-  const [size, setSize] = useState({ w: 0, h: 0, clip: 0 });
+  const [size, setSize] = useState<Size>({ w: 0, h: 0, narrow: false, from: 0, clip: 0, hero: { x: 0, y: 0, r: 0 } });
   const [live, setLive] = useState(false);
   const [frame, setFrame] = useState(0);
   const still = useMemo(prefersReducedMotion, []);
@@ -253,7 +279,7 @@ export default function Earth({ section, role, glyphs }: { section: number; role
     () => orbit.map(({ name }, k) => ({ kind: 'sat', id: name, name, glyph: glyphs.orbit[name], ...onOrbit((360 / orbit.length) * k) })),
     [glyphs],
   );
-  const plane = useMemo<Plane>(() => ({ kind: 'plane', id: 'plane', glyph: glyphs.plane, lat: places.stl.lat, lng: places.stl.lng, alt: 0.004 }), [glyphs]);
+  const plane = useMemo<Plane>(() => ({ kind: 'plane', id: 'plane', glyph: glyphs.plane, lat: places[FIRST.place].lat, lng: places[FIRST.place].lng, alt: 0.004 }), [glyphs]);
   const spots = useMemo<Spot[]>(
     () => PLACE_IDS.map((id) => ({ kind: 'place', id, name: places[id].name, sub: places[id].sub, glyph: glyphs.places[id], lat: places[id].lat, lng: places[id].lng })),
     [glyphs],
@@ -261,9 +287,13 @@ export default function Earth({ section, role, glyphs }: { section: number; role
   const markers = useMemo<Marker[]>(() => [...sats, ...spots, plane], [sats, spots, plane, frame]); // eslint-disable-line react-hooks/exhaustive-deps
   const spin = useRef(0);
 
-  const pose = useMemo(() => poseFor(section, role, size.w, size.h, size.clip), [section, role, size]);
+  const pose = useMemo(() => poseFor(section, role, size), [section, role, size]);
   const poseNow = useRef(pose);
   poseNow.current = pose;
+  const sizeNow = useRef(size);
+  sizeNow.current = size;
+  // where the last screens cover the globe (globals.css), it holds still and draws nothing
+  const asleep = section === 2 && (size.w < 1024 || size.h <= 500);
 
   // ---- the flight: what is flown, how far along it is, and what the flight card says
   const plan = useMemo(() => planFor(section === 1 ? role : 'tour'), [section === 1 ? role : 'tour']); // eslint-disable-line react-hooks/exhaustive-deps
@@ -292,47 +322,57 @@ export default function Earth({ section, role, glyphs }: { section: number; role
     return () => clearTimeout(done);
   }, [burst]);
 
-  const move = useMemo<Move>(() => {
+  const move = useMemo<Move | null>(() => {
     const k = Math.max(0, LINKS.findIndex((l) => l.role === role));
-    const l = LINKS[k];
-    return { from: l.from, to: l.to, role: l.role, year: l.year, index: k + 1, of: LINKS.length, miles: l.miles };
+    return LINKS[k] ? { ...LINKS[k], index: k + 1, of: LINKS.length } : null;
   }, [role]);
   const origin = !LINKS.some((l) => l.role === role);
+  // where the page scrolls freely, the flight card goes before the next screen comes up over it
+  const [covered, setCovered] = useState(false);
+  useEffect(() => {
+    const next = document.querySelector('#experience + [data-page]');
+    if (!next) return undefined;
+    const io = new IntersectionObserver(([e]) => setCovered(e.isIntersecting), { rootMargin: '0px 0px -40px 0px' });
+    io.observe(next);
+    return () => io.disconnect();
+  }, []);
   const planeSvg = useMemo(() => svgOf(glyphs.plane), [glyphs]);
   const roleSvg = useMemo(() => svgOf(glyphs.places[roleOf(role).place]), [glyphs, role]);
 
   // ---- what the layers show on this screen
   const active = section === 1 ? roleOf(role).place : null;
-  const paths = useMemo(() => [{ points: TRACK, section }], [section]);
-  const pathColor = useCallback((d: object) => {
-    const s = (d as { section: number }).section;
-    return s === 0 ? 'rgba(94, 242, 214, 0.38)' : s === 2 ? 'rgba(94, 242, 214, 0.22)' : 'rgba(94, 242, 214, 0)';
-  }, []);
+  const pathColor = useCallback(() => (section === 0 ? 'rgba(94, 242, 214, 0.38)' : UNSEEN), [section]);
   const routes = useMemo<Arc[]>(() => LINKS.map((l) => ({ kind: 'plan', from: l.from, to: l.to, a: 0, b: 1, done: false })), []);
   const trails = useMemo<Arc[]>(() => LINKS.map((l) => ({ kind: 'trail', from: l.from, to: l.to, a: 0, b: 0, done: false })), []);
   // (the trails change in place as the plane flies; this key says when the arcs need drawing again)
   const flown = trails.map((t) => `${t.a.toFixed(3)}:${t.b.toFixed(3)}:${+t.done}`).join('|');
-  const arcs = useMemo(
-    () => (section === 2 ? [] : [...routes, ...trails.filter((t) => t.b - t.a > 0.002)]),
-    [section, routes, trails, flown], // eslint-disable-line react-hooks/exhaustive-deps
+  const arcs = useMemo(() => [...routes, ...trails.filter((t) => t.b - t.a > 0.002)], [routes, trails, flown]); // eslint-disable-line react-hooks/exhaustive-deps
+  const arcPaint = useCallback(
+    (d: object) => {
+      const k = LINKS.findIndex((l) => l.from === (d as Arc).from && l.to === (d as Arc).to);
+      return section === 1 || (section === 0 && plan.legs.includes(k)) ? arcColor(d) : UNSEEN;
+    },
+    [section, plan],
   );
   const pulses = useMemo(() => {
-    if (still) return [];
+    if (still || section === 2) return [UNSEEN_PULSE];
     const out: Pulse[] = [PULSE.kc];
-    if (section === 2) return out;
     for (const id of new Set([active, landed])) if (id && id !== 'kc') out.push(PULSE[id]);
     if (burst) out.push(burst);
     return out;
   }, [active, landed, burst, section, still]);
 
-  // which labels show (globals.css): the logos on screens 1 and 3, named on the first only;
-  // on the ground Kansas City always, the other places on the experience screen, the selected one lit
-  const start = section === 1 && !origin ? move.from : null; // where the selected role's move set out
+  // which labels show (globals.css): the logos on the first view, with Kansas City; every place on the
+  // second, the selected one lit; none on the horizon
+  const start = section === 1 && !origin && move ? move.from : null; // where the selected role's move set out
   const shown = useRef({ section, active, start, landed });
   shown.current = { section, active, start, landed };
 
   // where the plane is on the canvas this frame, and its tag's width (null while out of sight)
   const planeAt = useRef<{ x: number; y: number; tw: number } | null>(null);
+  // the room each logo and the plane took up when last in view, with their names: they keep it while they
+  // fade out, so no other name moves in on top of them
+  const room = useRef(new Map<HTMLElement, { at: number; boxes: Box[] }>());
 
   // Every label finds a free spot: the places first, then the logos nearest the camera. Each tries
   // the side away from the globe, the other side, above and below, and failing all four shows only
@@ -342,18 +382,22 @@ export default function Earth({ section, role, glyphs }: { section: number; role
     const g = globe.current;
     const el = box.current;
     if (!g || !el) return;
-    const w = el.clientWidth;
-    const p = poseNow.current;
-    // the part of the canvas that is on screen and not under the text ([data-earth-clip] marks a
-    // column the labels keep left of)
-    const clip = p.section === 1 && w >= 900 ? document.querySelector('[data-earth-clip]')?.getBoundingClientRect().left : undefined;
-    const [minX, maxX] = [-p.x + 8, (clip ?? w) - p.x - 8];
-    const s = p.section;
+    const { w, narrow, from, clip } = sizeNow.current;
+    const s = poseNow.current.section;
     el.dataset.section = String(shown.current.section);
+    if (s === 2) return;
+    // the part of the screen that is not under the text: right of it on the first screen, left of it
+    // on the second, and the whole width on a phone, where the text is below
+    const [minX, maxX] = narrow ? [6, w - 6] : s === 0 ? [from + 10, w - 8] : [8, clip - 8];
     const cam = g.camera().position;
-    const taken: Box[] = [];
-    const free = ([l, t, r, b]: Box, skip?: Box) =>
-      l >= minX && r <= maxX && taken.every((o) => o === skip || r < o[0] || l > o[2] || b < o[1] || t > o[3]);
+    const taken: Box[] = [[0, 0, w, narrow ? 62 : 68]]; // (the header)
+    const clear = (boxes: Box[], [l, t, r, b]: Box, skip: Box[] = []) => boxes.every((o) => skip.includes(o) || r < o[0] || l > o[2] || b < o[1] || t > o[3]);
+    const free = (it: Box, ...skip: Box[]) => it[0] >= minX && it[2] <= maxX && clear(taken, it, skip);
+    const now = performance.now();
+    const fading = (gone: HTMLElement) => {
+      const was = room.current.get(gone);
+      if (was && now - was.at < FADE_MS) taken.push(...was.boxes);
+    };
     const markBox = (x: number, y: number, half: number) => [x - half, y - half, x + half, y + half];
     const labelBox = (x: number, y: number, lw: number, lh: number, side: Side, gap: number) =>
       ({
@@ -363,14 +407,15 @@ export default function Earth({ section, role, glyphs }: { section: number; role
         below: [x - lw / 2, y + gap, x + lw / 2, y + gap + lh],
       })[side];
     type Item = { el: Labelled; x: number; y: number; mark: Box };
-    const place = (item: Item, lh: number, gap: number, sides: Side[]) => {
+    const place = (item: Item, lh: number, gap: number, sides: Side[], paths: Box[] = [], lift = 0) => {
       const lw = widthOf(item.el);
-      const side = sides.find((option) => free(labelBox(item.x, item.y, lw, lh, option, gap), item.mark));
+      const at = (side: Side) => labelBox(item.x, side === 'above' ? item.y - lift : item.y, lw, lh, side, gap);
+      const side = sides.find((option) => free(at(option), item.mark) && clear(paths, at(option)));
       item.el.toggleAttribute('data-quiet', !side);
-      if (side) {
-        item.el.dataset.side = side;
-        taken.push(labelBox(item.x, item.y, lw, lh, side, gap));
-      }
+      if (!side) return [];
+      item.el.dataset.side = side;
+      taken.push(at(side));
+      return [at(side)];
     };
 
     // The places: each dot, then each badge on its stem, the selected place's first and then those
@@ -379,15 +424,18 @@ export default function Earth({ section, role, glyphs }: { section: number; role
     // the way it leans till then, so the badges hold still as the globe turns.
     const badge = s === 1 && w >= 900 ? 28 : w < 900 ? 22 : 24; // globals.css: .spot --badge
     const reach = badge / 2 + STEM;
-    const grounds: { id: string; el: Labelled; x: number; y: number }[] = [];
+    const grounds: { id: string; el: Labelled; x: number; y: number; dot: Box }[] = [];
     for (const [id, spot] of els.current.spots) {
       spot.toggleAttribute('data-active', id === shown.current.active);
       spot.toggleAttribute('data-landed', id === shown.current.landed);
-      if (spot.hasAttribute('data-hidden')) continue;
+      const out = s === 0 && !PINNED.has(id);
+      spot.toggleAttribute('data-out', out);
+      if (out || spot.hasAttribute('data-hidden')) continue;
       const { lat, lng } = places[id as PlaceId];
       const { x, y } = g.getScreenCoords(lat, lng, 0.005);
-      taken.push(markBox(x, y, 4));
-      grounds.push({ id, el: spot, x, y });
+      const dot = markBox(x, y, 4);
+      taken.push(dot);
+      grounds.push({ id, el: spot, x, y, dot });
     }
     const near = (a: (typeof grounds)[number]) => grounds.filter((b) => b !== a && Math.hypot(b.x - a.x, b.y - a.y) < reach * 2.6);
     const rank = (a: (typeof grounds)[number]) => (a.id === shown.current.active ? 100 : 0) + near(a).length;
@@ -397,8 +445,8 @@ export default function Earth({ section, role, glyphs }: { section: number; role
       const away = others.length && others.reduce((sum, o) => sum + o.x, 0) / others.length > ground.x ? 'left' : 'right';
       const badgeAt = (deg: number) => markBox(ground.x + Math.cos(deg * RAD) * reach, ground.y + Math.sin(deg * RAD) * reach, badge / 2 + 2);
       const was = Number(ground.el.dataset.lean ?? -90);
-      const roomy = (deg: number) => free(markBox(ground.x + Math.cos(deg * RAD) * reach, ground.y + Math.sin(deg * RAD) * reach, badge / 2 + 8));
-      const lean = roomy(-90) ? -90 : ([was, ...LEANS[away]].find((deg) => free(badgeAt(deg))) ?? -90);
+      const roomy = free(markBox(ground.x, ground.y - reach, badge / 2 + 8), ground.dot);
+      const lean = roomy ? -90 : ([was, ...LEANS[away]].find((deg) => free(badgeAt(deg))) ?? -90);
       if (String(lean) !== ground.el.dataset.lean) {
         ground.el.dataset.lean = String(lean);
         ground.el.style.setProperty('--lean', lean + 'deg');
@@ -408,16 +456,35 @@ export default function Earth({ section, role, glyphs }: { section: number; role
       const [bx, by] = [ground.x + Math.cos(lean * RAD) * reach, ground.y + Math.sin(lean * RAD) * reach];
       if (ground.id === 'kc' || s === 1) spots.push({ el: ground.el, x: bx, y: by, mark });
     }
+    // (the places' names keep half a plane clear of the paths flown on this screen, so it never flies over one)
+    const paths = flight.current.plan.legs.flatMap((leg) =>
+      PATHS[leg].getPoints(10).map((v) => {
+        const { lat, lng, alt } = geo(v);
+        const { x, y } = g.getScreenCoords(lat, lng, alt);
+        return markBox(x, y, 14);
+      }),
+    );
     const satsOn: (Item & { facing: number })[] = [];
-    if (s !== 1) {
+    if (s === 0) {
       for (const sat of sats) {
         const satEl = els.current.sats.get(sat.id);
-        if (!satEl || satEl.hasAttribute('data-hidden')) continue;
+        if (!satEl) continue;
+        if (satEl.hasAttribute('data-hidden')) {
+          fading(satEl);
+          continue;
+        }
         const q = g.getCoords(sat.lat, sat.lng, ORBIT.alt);
         const facing = (q.x * cam.x + q.y * cam.y + q.z * cam.z) / (Math.hypot(q.x, q.y, q.z) * cam.length());
         // the logos shrink a little as they round the far side
         satEl.style.setProperty('--depth', (0.74 + 0.28 * Math.max(0, facing)).toFixed(3));
         const { x, y } = g.getScreenCoords(sat.lat, sat.lng, ORBIT.alt);
+        // a logo fades out where it would run under the text or off the side of the screen
+        const out = x < minX + 14 || x > maxX - 12;
+        satEl.toggleAttribute('data-out', out);
+        if (out) {
+          fading(satEl);
+          continue;
+        }
         const mark = markBox(x, y, 15);
         taken.push(mark);
         satsOn.push({ el: satEl, x, y, mark, facing });
@@ -426,10 +493,11 @@ export default function Earth({ section, role, glyphs }: { section: number; role
     // the selected place's label first, then where its move set out from, then the rest
     const first = (item: Item) => (item.el.dataset.id === shown.current.active ? 2 : item.el.dataset.id === shown.current.start ? 1 : 0);
     spots.sort((a, b) => first(b) - first(a));
-    spots.forEach((spot) => place(spot, 34, badge / 2 + 6, ['right', 'left', 'above', 'below'])); // (.spot --gap)
+    spots.forEach((spot) => place(spot, 34, badge / 2 + 6, ['right', 'left', 'above', 'below'], paths, 6)); // (globals.css: .spot --gap)
     // The plane's tag goes under it, or over it where a place's name is in the way; the logos' names
-    // then keep clear of both (the places hold still, so they don't move for the plane). On the
-    // experience screen's wide layout the flight card says it all, so there is no tag.
+    // then keep clear of both (the places hold still, so they don't move for the plane). It keeps the
+    // side it is on while it fits there, and may cross a dot, so it doesn't come and go in the air. On
+    // the experience screen's wide layout the flight card says it all, so there is no tag.
     const at = planeAt.current;
     const planeEl = els.current.plane;
     if (at && planeEl) {
@@ -438,19 +506,23 @@ export default function Earth({ section, role, glyphs }: { section: number; role
       // (parked on the experience screen, the place's own label says where it is)
       const tagged = !(s === 1 && (w >= 900 || planeEl.dataset.phase !== 'fly'));
       const gap = 17; // globals.css: .plane --gap
-      const side = tagged ? (['below', 'above', 'right', 'left'] as Side[]).find((option) => free(labelBox(at.x, at.y, at.tw, 22, option, gap), mark)) : undefined;
+      const sides: Side[] = planeEl.dataset.phase === 'fly' ? ['below', 'above'] : ['below', 'above', 'right', 'left'];
+      if (!planeEl.hasAttribute('data-quiet')) sides.sort((a, b) => Number(b === planeEl.dataset.side) - Number(a === planeEl.dataset.side));
+      const dots = grounds.map((ground) => ground.dot);
+      const side = tagged ? sides.find((option) => free(labelBox(at.x, at.y, at.tw, 22, option, gap), mark, ...dots)) : undefined;
       planeEl.toggleAttribute('data-quiet', !side);
-      if (side) {
-        planeEl.dataset.side = side;
-        taken.push(labelBox(at.x, at.y, at.tw, 22, side, gap));
-      }
-    }
+      const name = side ? [labelBox(at.x, at.y, at.tw, 22, side, gap)] : [];
+      if (side) planeEl.dataset.side = side;
+      taken.push(...name);
+      room.current.set(planeEl, { at: now, boxes: [mark, ...name] });
+    } else if (planeEl) fading(planeEl);
     if (s === 0) {
       const gap = w < 900 ? 19 : 21; // half a badge and a little (globals.css: .sat --gap)
       satsOn.sort((a, b) => b.facing - a.facing);
       satsOn.forEach((sat) => {
         const out: Side = sat.x < w / 2 ? 'left' : 'right';
-        place(sat, 22, gap, [out, out === 'left' ? 'right' : 'left', 'above', 'below']);
+        const name = place(sat, 22, gap, [out, out === 'left' ? 'right' : 'left', 'above', 'below']);
+        room.current.set(sat.el, { at: now, boxes: [sat.mark, ...name] });
       });
     }
   }, [sats]);
@@ -464,10 +536,10 @@ export default function Earth({ section, role, glyphs }: { section: number; role
   const fly = useCallback(
     (now: number) => {
       const g = globe.current;
-      if (!g) return;
+      if (!g || !LINKS.length) return;
       const f = flight.current;
       const { legs, loop } = f.plan;
-      const flyMs = loop ? FLY_MS.tour : FLY_MS.move;
+      const airtime = () => flyMs(loop, LINKS[legs[f.leg] ?? 0].miles);
       const land = (to: PlaceId) => {
         setLanded(to);
         if (shown.current.section !== 2) setBurst({ ...places[to], warm: true, burst: true });
@@ -484,8 +556,8 @@ export default function Earth({ section, role, glyphs }: { section: number; role
         if (f.phase === 'board' && t >= f.wait) {
           enter('fly', f.wait);
           setLanded(null);
-        } else if (f.phase === 'fly' && t >= flyMs) {
-          enter('arrived', flyMs);
+        } else if (f.phase === 'fly' && t >= airtime()) {
+          enter('arrived', airtime());
           land(LINKS[legs[f.leg]].to);
         } else if (f.phase === 'arrived' && !last && t >= HOLD_MS) {
           f.leg += 1;
@@ -495,7 +567,7 @@ export default function Earth({ section, role, glyphs }: { section: number; role
           enter('away', PARK_MS);
         } else if (f.phase === 'away' && t >= AWAY_MS) {
           f.leg = 0;
-          f.wait = 1800; // the graduate, a moment at St. Louis before the first move
+          f.wait = 1800; // a moment where it all started, before the first move
           enter('board', AWAY_MS);
         } else break;
       }
@@ -503,7 +575,7 @@ export default function Earth({ section, role, glyphs }: { section: number; role
       const k = legs.length ? legs[f.leg] : 0;
       const l = LINKS[k];
       const t = now - f.since;
-      const s = !legs.length ? 0 : f.phase === 'fly' ? cruise(t / flyMs) : f.phase === 'board' ? 0 : 1;
+      const s = !legs.length ? 0 : f.phase === 'fly' ? cruise(t / airtime()) : f.phase === 'board' ? 0 : 1;
       progress.current = s;
 
       // the flown part of each move
@@ -542,14 +614,15 @@ export default function Earth({ section, role, glyphs }: { section: number; role
       el.style.setProperty('--lift', (f.phase === 'fly' ? 0.62 + 0.5 * Math.sin(Math.PI * s) : 0.62).toFixed(3));
       const phase = legs.length ? f.phase : 'board';
       if (el.dataset.phase !== phase) el.dataset.phase = phase;
-      // it slips out of sight for a moment when it's sent to a new route's start
-      const gone = f.phase === 'away' || (f.phase === 'board' && t < 380 && !still);
+      // it slips out of sight for a moment when it's sent to a new route's start, and stays out of it
+      // on a tour with nowhere to go
+      const gone = f.phase === 'away' || (f.phase === 'board' && t < 380 && !still) || (loop && !legs.length);
       el.toggleAttribute('data-gone', gone);
-      // its tag: the move and its year in the air, the new role on the ground (and at St. Louis,
-      // before the first move, the graduate)
+      // its tag: the move and its year in the air, the new role on the ground (and, before the first
+      // move, where it all started)
       const span = el.querySelector('span')!;
       const text = !legs.length || (loop && f.leg === 0 && f.phase === 'board')
-        ? `${places.stl.code} · Class of ${GRADUATED}`
+        ? SET_OUT
         : f.phase === 'arrived' || f.phase === 'away'
           ? `${places[l.to].code} · Joined ${roleOf(l.role).org}`
           : `${places[l.from].code} → ${places[l.to].code} · ${l.year}`;
@@ -609,15 +682,31 @@ export default function Earth({ section, role, glyphs }: { section: number; role
   }, [placeLabels]);
 
   // Night lights with a glint on the water.
-  const material = useMemo(() => new MeshPhongMaterial({ specular: new Color('#1d3557'), shininess: 12, bumpScale: 5 }), []);
+  const material = useMemo(() => {
+    const night = new MeshPhongMaterial({ specular: new Color('#1d3557'), shininess: 12, bumpScale: 5 });
+    // At the very edge the relief is squeezed into a pixel or two, and its shading breaks up into dark
+    // streaks along the horizon: there the surface goes back to smooth.
+    night.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <normal_fragment_maps>',
+        `#include <normal_fragment_maps>
+        normal = normalize(mix(nonPerturbedNormal, normal, smoothstep(.05, .3, dot(nonPerturbedNormal, normalize(vViewPosition)))));`,
+      );
+    };
+    return night;
+  }, []);
   useEffect(() => () => material.dispose(), [material]);
 
-  // Fill the screen, and note where the experience screen's text column starts.
+  // Fill the screen, and note where the text columns are and where the still picture has the globe.
   useEffect(() => {
+    const rect = (selector: string) => document.querySelector(selector)?.getBoundingClientRect();
     const ro = new ResizeObserver(([entry]) => {
-      const { width, height } = entry.contentRect;
-      const clip = document.querySelector('[data-earth-clip]')?.getBoundingClientRect().left ?? 0;
-      setSize({ w: Math.round(width), h: Math.round(height), clip: Math.round(clip) });
+      const { width: w, height: h } = entry.contentRect;
+      const poster = rect('.earth__poster');
+      const hero = poster
+        ? { x: poster.left + poster.width / 2 - w / 2, y: poster.top + poster.height / 2 - h / 2, r: poster.width / 2 / POSTER }
+        : { x: 0, y: 0, r: h / 3 };
+      setSize({ w: Math.round(w), h: Math.round(h), narrow: window.matchMedia(NARROW).matches, from: Math.round(rect('.profile')?.right ?? 0), clip: Math.round(rect('.experience')?.left ?? 0), hero });
     });
     ro.observe(box.current!);
     return () => ro.disconnect();
@@ -641,26 +730,41 @@ export default function Earth({ section, role, glyphs }: { section: number; role
     controls.enablePan = false;
     controls.autoRotateSpeed = 0.15; // about 0.9° a second
     g.renderer().setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+    g.renderer().debug.checkShaderErrors = false; // (the check makes the page wait for the compiler)
     const { lat, lng, altitude } = poseNow.current;
     g.pointOfView({ lat, lng, altitude }, 0);
     onZoom(g.pointOfView());
-    box.current!.toggleAttribute('data-ready', true);
     setLive(true);
   }, [onZoom]);
 
-  // Move to this screen's view: the camera turns while the canvas glides into place (CSS). Once
-  // there, the horizon turns slowly; the other screens' camera moves are aim()'s.
+  // The canvas shows a window onto a larger frame: sliding the window is how the globe moves about the
+  // screen, half out of view if need be.
+  const glide = useRef({ from: { x: 0, y: 0 }, to: { x: 0, y: 0 }, start: 0, ms: 0 });
+  const slide = useCallback((now: number) => {
+    const { w, h } = sizeNow.current;
+    const g = globe.current;
+    if (!g || !w) return;
+    const { from, to, start, ms } = glide.current;
+    const k = ms ? easeInOutCubic(clamp((now - start) / ms, 0, 1)) : 1;
+    const [x, y] = [from.x + (to.x - from.x) * k, from.y + (to.y - from.y) * k];
+    (g.camera() as PerspectiveCamera).setViewOffset(w, VIEW * h, -x, ((VIEW - 1) / 2) * h - y, w, h);
+    return { x, y };
+  }, []);
+
+  // Move to this screen's view: the camera turns while the globe glides into place. Once there, the
+  // horizon turns slowly; the other views' camera moves are aim()'s.
   const first = useRef(true);
   useEffect(() => {
     const g = globe.current;
-    const el = box.current;
-    if (!live || !g || !el) return;
+    if (!live || !g || asleep) return;
     const instant = still || first.current;
     first.current = false;
     settled.current = null;
     const controls = g.controls() as unknown as { autoRotate: boolean };
     controls.autoRotate = false;
-    el.style.transform = `translate3d(${pose.x.toFixed(1)}px, ${pose.y.toFixed(1)}px, 0)`;
+    const now = performance.now();
+    glide.current = { from: slide(now) ?? pose, to: { x: pose.x, y: pose.y }, start: now, ms: instant ? 0 : TURN_MS };
+    slide(now);
     const look = pose.track ? pose.track(progress.current) : pose;
     g.pointOfView({ lat: look.lat, lng: look.lng, altitude: pose.altitude }, instant ? 0 : TURN_MS);
     looked.current = { lat: look.lat, lng: look.lng };
@@ -668,17 +772,24 @@ export default function Earth({ section, role, glyphs }: { section: number; role
       () => {
         controls.autoRotate = !still && pose.section === 2;
         settled.current = performance.now();
+        slide(settled.current);
         placeLabels();
+        box.current?.toggleAttribute('data-ready', true); // (in place: the still picture can go)
       },
       instant ? 0 : TURN_MS + 30,
     );
     return () => clearTimeout(settle);
-  }, [pose, live, still, placeLabels]);
+  }, [pose, live, still, asleep, placeLabels, slide]);
 
-  // The orbit, the flight and the camera, one step per animation frame while the page is showing.
+  // The orbit, the flight and the camera, one step per animation frame while the globe is showing.
   // (With reduced motion everything holds still: the logos where they start, the plane landed.)
   useEffect(() => {
-    if (!live) return undefined;
+    const g = globe.current;
+    if (!live || !g) return undefined;
+    if (asleep) {
+      g.pauseAnimation();
+      return () => void g.resumeAnimation();
+    }
     let id = 0;
     let last = performance.now();
     let parked = '';
@@ -690,6 +801,7 @@ export default function Earth({ section, role, glyphs }: { section: number; role
         spin.current = (spin.current + (dt * 360) / ORBIT.lap) % 360;
         sats.forEach((sat, k) => Object.assign(sat, onOrbit(spin.current + (360 / sats.length) * k)));
       }
+      slide(now);
       fly(now);
       aim(now);
       const at = plane.lat.toFixed(3) + plane.lng.toFixed(3);
@@ -701,10 +813,10 @@ export default function Earth({ section, role, glyphs }: { section: number; role
     };
     id = requestAnimationFrame(step);
     return () => cancelAnimationFrame(id);
-  }, [live, still, sats, plane, fly, aim, placeLabels]);
+  }, [live, still, asleep, sats, plane, slide, fly, aim, placeLabels]);
 
   return (
-    <div className="earth" aria-hidden="true">
+    <>
       <div className="earth__canvas" ref={box}>
         {size.w > 0 && (
           <Globe
@@ -712,8 +824,8 @@ export default function Earth({ section, role, glyphs }: { section: number; role
             width={size.w}
             height={size.h}
             backgroundColor="rgba(0,0,0,0)"
-            globeImageUrl="/globe/earth-night.jpg"
-            bumpImageUrl="/globe/earth-topology.png"
+            globeImageUrl="/globe/earth-night-4k.webp"
+            bumpImageUrl="/globe/earth-topology.webp"
             globeMaterial={material}
             showAtmosphere
             atmosphereColor="#4f8dff"
@@ -723,7 +835,7 @@ export default function Earth({ section, role, glyphs }: { section: number; role
             onZoom={onZoom}
             enablePointerInteraction={false}
             // the orbit
-            pathsData={paths}
+            pathsData={PATH}
             pathPoints="points"
             pathPointLat="lat"
             pathPointLng="lng"
@@ -741,7 +853,7 @@ export default function Earth({ section, role, glyphs }: { section: number; role
             arcStartLng={arcStartLng}
             arcEndLat={arcEndLat}
             arcEndLng={arcEndLng}
-            arcColor={arcColor}
+            arcColor={arcPaint}
             arcStroke={arcStroke}
             arcAltitudeAutoScale={ARC_SCALE}
             arcDashLength={arcDashLength}
@@ -766,8 +878,8 @@ export default function Earth({ section, role, glyphs }: { section: number; role
           />
         )}
       </div>
-      <FlightCard on={section === 1} move={move} origin={origin} role={role} status={status} plane={planeSvg} badge={roleSvg} meter={card} />
+      {move && <FlightCard on={section === 1 && !covered} move={move} origin={origin} role={role} status={status} plane={planeSvg} badge={roleSvg} meter={card} />}
       <p className="earth__hud" ref={hud} />
-    </div>
+    </>
   );
 }

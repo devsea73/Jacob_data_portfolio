@@ -1,6 +1,6 @@
-/* The logos for the stack in orbit, each place's badge and the plane, taken from Iconify's open icon sets
+/* The logos for the stack, each place's badge and the plane, taken from Iconify's open icon sets
    (logos and simple-icons: CC0; Phosphor: MIT). This runs on the server only, at build time, so just
-   the dozen icons used reach the browser, not the sets. */
+   the icons used reach the browser, not the sets. */
 import 'server-only';
 import { getIconData, iconToSVG, replaceIDs } from '@iconify/utils';
 import { icons as logos, type IconifyJSON } from '@iconify-json/logos';
@@ -14,7 +14,7 @@ export type Glyphs = { orbit: Record<string, Glyph>; places: Record<PlaceId, Gly
 
 const SETS: Record<string, IconifyJSON> = { logos, 'simple-icons': simpleIcons, ph: phosphor };
 
-function glyph(name: string, color?: string): Glyph {
+export function glyph(name: string, color?: string): Glyph {
   const [prefix, icon] = name.split(':');
   const data = SETS[prefix] && getIconData(SETS[prefix], icon);
   if (!data) throw new Error(`No icon called "${name}"`);

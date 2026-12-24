@@ -2,9 +2,22 @@ type P = { size?: number; className?: string };
 
 const line = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
 
-export const ArrowRight = ({ size = 18, className }: P) => (
+export const Page = ({ size = 18, className }: P) => (
   <svg className={className} width={size} height={size} viewBox="0 0 20 20" aria-hidden="true">
-    <path {...line} d="M4 10h11M10.5 5.5 15 10l-4.5 4.5" />
+    <path {...line} d="M11.5 2.75H6a1.5 1.5 0 0 0-1.5 1.5v11.5a1.5 1.5 0 0 0 1.5 1.5h8a1.5 1.5 0 0 0 1.5-1.5V6.75l-4-4Zm0 0v4h4M7.5 10.5h5M7.5 13.5h5" />
+  </svg>
+);
+
+export const Copy = ({ size = 18, className }: P) => (
+  <svg className={className} width={size} height={size} viewBox="0 0 20 20" aria-hidden="true">
+    <rect {...line} x="7" y="7" width="10" height="10" rx="2" />
+    <path {...line} d="M4.5 13H4a1.5 1.5 0 0 1-1.5-1.5V4A1.5 1.5 0 0 1 4 2.5h7.5A1.5 1.5 0 0 1 13 4v.5" />
+  </svg>
+);
+
+export const Check = ({ size = 18, className }: P) => (
+  <svg className={className} width={size} height={size} viewBox="0 0 20 20" aria-hidden="true">
+    <path {...line} d="m4 10.5 4 4 8-9" />
   </svg>
 );
 

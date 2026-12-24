@@ -32,18 +32,18 @@ type Props = {
 function FlightCard({ on, move, origin, role, status, plane, badge, meter }: Props) {
   const r = roles.find((x) => x.id === role)!;
   const [from, to] = [places[move.from], places[move.to]];
-  const top = origin ? `Where it started · ${r.when}` : `Move ${move.index} of ${move.of} · ${move.year}`;
-  const note = origin ? `${r.title} · ${r.org}` : `Joined ${r.org} · ${r.title}`;
+  const top = origin ? 'Where it started' : move.of > 1 ? `Move ${move.index} of ${move.of} · ${move.year}` : move.year;
+  const note = origin ? r.title : `Joined ${r.org}`;
   // the badge by the role's own city: the destination, or for the first role where it all started
   const mark = <i className="flight__badge" dangerouslySetInnerHTML={{ __html: badge }} />;
 
   return (
     <div className="flight" ref={meter} data-on={on || undefined} data-status={status} data-origin={origin || undefined}>
       <p className="flight__top">
-        <Decode text={top} duration={0.8} now />
+        <Decode text={top} duration={0.8} />
         <span className="flight__status">
           <i />
-          <Decode text={status} duration={0.6} now />
+          <Decode text={status} duration={0.6} />
         </span>
       </p>
       <div className="flight__route">
@@ -67,7 +67,7 @@ function FlightCard({ on, move, origin, role, status, plane, badge, meter }: Pro
         </p>
         <p>
           <span>{to.name}</span>
-          <em>{origin ? `Next · ${move.year}` : to.sub}</em>
+          <em>{origin ? `Next, ${move.year}` : to.sub}</em>
         </p>
       </div>
       <p className="flight__foot">

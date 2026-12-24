@@ -1,8 +1,6 @@
-/* Page-wide motion: the glass light and the reveals.
-   (The Earth moves itself, components/Earth.tsx.) */
-import { gsap } from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { clamp, onTick, pointer, prefersReducedMotion } from './motion';
+/* Page-wide motion: the glass light. (The Earth moves itself, components/Earth.tsx, and the parts of
+   each screen fade in with the scroll, in globals.css.) */
+import { clamp, onTick, pointer } from './motion';
 
 /** The rim light of every [data-glass] element turns toward the mouse:
     base angle, up to TURN degrees either way, within REACH px of its edge. */
@@ -45,24 +43,4 @@ export function initGlass(): () => void {
       els[i].style.setProperty('--near', (near * w).toFixed(3));
     });
   });
-}
-
-/** .reveal elements rise in when they come into view, a few at a time, staggered. */
-export function initReveals(): () => void {
-  gsap.registerPlugin(ScrollTrigger);
-  const items = gsap.utils.toArray<HTMLElement>('.reveal');
-  if (prefersReducedMotion()) {
-    gsap.set(items, { autoAlpha: 1, y: 0 });
-    return () => {};
-  }
-  gsap.set(items, { autoAlpha: 0, y: 24 });
-  const triggers = ScrollTrigger.batch(items, {
-    start: 'top 92%',
-    once: true,
-    onEnter: (batch) => {
-      gsap.to(batch, { autoAlpha: 1, y: 0, duration: 1, ease: 'expo.out', stagger: 0.07, overwrite: true });
-      batch.forEach((el) => el.classList.add('is-in'));
-    },
-  });
-  return () => triggers.forEach((st) => st.kill());
 }
