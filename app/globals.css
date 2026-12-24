@@ -1,1233 +1,198 @@
-/* ==========================================================================
-   Tokens
-   Deep space, the night side of the Earth, one teal signal and one warm one.
+@import 'tailwindcss';
+@import 'tw-animate-css';
 
-   Three layouts, by the shape of the window. WIDE: the text beside the globe. NARROW: the globe above the
-   text. A phone held sideways is too short for the second, so it gets the first. COMPACT: a window too
-   small for either has the bare globe at its right edge, behind the text (a tiny window, or a browser
-   zoomed far in):
-     narrow   (max-width: 899px) and (min-height: 501px), (max-width: 599px) and (min-height: 431px)
-     compact  (max-width: 599px) and (max-height: 430px), (max-height: 299px)
-     wide     everything else
-   (components/Earth.tsx reads the same queries: NARROW, COMPACT.)
-   ========================================================================== */
+@custom-variant dark (&:is(.dark *));
+/* a window too low to keep anything pinned over the text: a phone on its side, a browser zoomed far in */
+@custom-variant low (@media (max-height: 30rem));
+
+/* Colours. `field` is the deep petrol at both ends of the page, with its own text and lines. `school`,
+   `before` and `now` are the career, oldest to newest: the same three on the timeline and beside each role. */
 :root {
-  --space: #050a16;
-  --text: #e8eef8;
-  --soft: #cbd6e8;
-  --mute: #a9b8cf;
-  --dim: #8495b1;
-  --teal: #5ef2d6;
-  --warm: #ffb45e;
-  --bronze: #dd9d6d;
-  --silver: #d3dcea;
-  --gold: #ffd075;
-  --line: rgba(232, 238, 248, .12);
-  --panel: rgba(7, 13, 28, .9);
-
-  --ease: cubic-bezier(.45, 0, .2, 1);
-  --ease-out: cubic-bezier(.19, .74, .22, 1);
-
-  --header-h: 4.5rem;
-  --gutter: clamp(1.25rem, 3.34vw, 3rem);
-  /* the page's side margins, clear of the notch on a phone held sideways */
-  --left: max(var(--gutter), env(safe-area-inset-left));
-  --right: max(var(--gutter), env(safe-area-inset-right));
-  --inner: min(85rem, 100vw - var(--left) - var(--right));
-  --column: min(37.5rem, .47 * var(--inner)); /* the first screen's text */
-
-  /* where the globe is on the first screen: its radius and centre, clear of the text and of the edges.
-     (Earth.tsx reads it off the still picture, so the two match.) */
-  --from: calc(max(var(--left), (100vw - 85rem) / 2) + var(--column)); /* where the text ends */
-  --globe-r: min(33lvh, (100vw - var(--from) - 3.5rem) / 2);
-  --globe-x: max(min(72vw, 50vw + 30rem), var(--from) + 1.75rem + var(--globe-r));
-  --globe-y: 51lvh;
-
-  --font: var(--font-urbanist), "Urbanist", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --mono: var(--font-mono), "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --radius: 0.5rem;
+  --background: #ffffff;
+  --foreground: #0b2227;
+  --popover: #ffffff;
+  --popover-foreground: #0b2227;
+  --primary: #0b4550;
+  --primary-foreground: #ffffff;
+  --muted: #f0f5f6;
+  --muted-foreground: #465d64;
+  --accent: #e4eeef;
+  --accent-foreground: #0b2227;
+  --destructive: #b3261e;
+  --border: #d5e0e2;
+  --input: #c2d2d5;
+  --ring: #0e7c8c;
+  --field: #093a44;
+  --field-foreground: #f2f9f9;
+  --field-muted: #adcacd;
+  --field-line: rgb(255 255 255 / 0.17);
+  --school: #37737e;
+  --before: #8fd0cf;
+  --now: #f5b14c;
+  --on-now: #0b2227;
 }
 
-*, *::before, *::after { box-sizing: border-box; }
-* { margin: 0; padding: 0; }
-ul, ol { list-style: none; }
-h1, h2, h3, h4, dt { text-wrap: balance; }
-p, dd { text-wrap: pretty; }
-img, svg, canvas { display: block; }
-button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
-a { color: inherit; text-decoration: none; }
-
-html {
-  background: var(--space);
-  color-scheme: dark;
-  scroll-padding-top: var(--header-h); /* what the keyboard reaches stays clear of the header */
-}
-/* The page is designed for windows up to 1920 x 945 px. In a larger one, on a big monitor or with the
-   browser zoomed out, it all grows with the window, the text along with the globe: a rem is 16px up to
-   there and more beyond, and every size here is in rem. (The résumé is a sheet of paper: it keeps its
-   size.) */
-html:has(.earth) { font-size: max(16px, min(100vw / 120, 100vh / 59)); }
-[data-page] { scroll-margin-top: calc(-1 * var(--header-h)); } /* the screens have room for it already */
-
-body {
-  font: 500 1rem/1.55 var(--font);
-  color: var(--text);
-  -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
-  overflow-x: hidden;
+.dark {
+  --background: #0a1619;
+  --foreground: #e6f0f1;
+  --popover: #12262b;
+  --popover-foreground: #e6f0f1;
+  --primary: #8fd0cf;
+  --primary-foreground: #0a1619;
+  --muted: #0f2024;
+  --muted-foreground: #a3b8bd;
+  --accent: #193138;
+  --accent-foreground: #e6f0f1;
+  --destructive: #ff8f86;
+  --border: #21373c;
+  --input: #2c464c;
+  --ring: #8fd0cf;
+  --field: #0c333c;
 }
 
-::selection { background: rgba(94, 242, 214, .28); color: #fff; }
-
-:focus-visible {
-  outline: .125rem solid var(--teal);
-  outline-offset: .1875rem;
-  border-radius: .375rem;
+@theme inline {
+  --font-sans: var(--font-mona), ui-sans-serif, system-ui, sans-serif;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-field: var(--field);
+  --color-field-foreground: var(--field-foreground);
+  --color-field-muted: var(--field-muted);
+  --color-field-line: var(--field-line);
+  --color-school: var(--school);
+  --color-before: var(--before);
+  --color-now: var(--now);
+  --color-on-now: var(--on-now);
 }
 
-/* ==========================================================================
-   Glass: a rim of light that turns toward the mouse (--light and --near are
-   set every frame by lib/scenes.ts).
-   ========================================================================== */
-[data-glass] { position: relative; }
-[data-glass]::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  border-radius: inherit;
-  padding: .0625rem;
-  pointer-events: none;
-  background: linear-gradient(
-    var(--light, 135deg),
-    rgba(255, 255, 255, calc(.26 + .3 * var(--near, 0))) 0%,
-    rgba(255, 255, 255, .07) 34%,
-    rgba(255, 255, 255, .03) 62%,
-    rgba(94, 242, 214, calc(.12 + .18 * var(--near, 0))) 100%
-  );
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-}
-
-/* ==========================================================================
-   The Earth (components/Earth.tsx): fixed behind the screens
-   ========================================================================== */
-.earth {
-  position: fixed;
-  inset: 0 0 auto;
-  height: 100vh;
-  height: 100lvh; /* a phone's address bar comes and goes over it without resizing it */
-  z-index: 0;
-  overflow: hidden;
-  pointer-events: none;
-  background:
-    radial-gradient(60% 55% at 72% 42%, rgba(46, 96, 196, .16), transparent 70%),
-    radial-gradient(40% 40% at 12% 90%, rgba(94, 242, 214, .05), transparent 70%),
-    var(--space);
-}
-/* The globe's still picture: there from the first paint, until the live one takes over in the same
-   place, and for good where that can't be drawn. */
-.earth__poster {
-  position: absolute;
-  left: var(--globe-x);
-  top: var(--globe-y);
-  z-index: 1;
-  width: calc(2.6 * var(--globe-r)); /* 1.3 times the globe: POSTER in Earth.tsx */
-  height: auto;
-  aspect-ratio: 1;
-  max-width: none;
-  translate: -50% -50%;
-  transition: opacity .9s linear;
-}
-.earth:has(.earth__canvas[data-ready]) .earth__poster,
-html:not([data-screen="0"]) .earth[data-live] .earth__poster,
-html:is([data-screen="2"], [data-screen="3"]) .earth__poster { opacity: 0; }
-html[data-screen="1"] .earth:not([data-live]) .earth__poster { left: 20vw; }
-
-/* stars: three scattered layers of 1px points */
-.earth::before,
-.earth::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-repeat: repeat;
-}
-.earth::before {
-  opacity: .55;
-  background-image:
-    radial-gradient(.0625rem .0625rem at 1.4375rem 2.5625rem, #fff 50%, transparent 51%),
-    radial-gradient(.0625rem .0625rem at 7.375rem 10.4375rem, #cfe0ff 50%, transparent 51%),
-    radial-gradient(.0625rem .0625rem at 12.5625rem 4.8125rem, #fff 50%, transparent 51%),
-    radial-gradient(.0625rem .0625rem at 3.8125rem 13.6875rem, #fff 50%, transparent 51%),
-    radial-gradient(.0625rem .0625rem at 10.4375rem 14.9375rem, #dff 50%, transparent 51%);
-  background-size: 16.25rem 16.25rem;
-}
-.earth::after {
-  opacity: .35;
-  background-image:
-    radial-gradient(.0875rem .0875rem at 5.625rem 1.875rem, #fff 50%, transparent 51%),
-    radial-gradient(.0625rem .0625rem at 20.625rem 16.25rem, #fff 50%, transparent 51%),
-    radial-gradient(.075rem .075rem at 15.625rem 8.75rem, #cfe0ff 50%, transparent 51%),
-    radial-gradient(.0625rem .0625rem at 1.25rem 21.25rem, #fff 50%, transparent 51%);
-  background-size: 25.625rem 25.625rem;
-  animation: twinkle 7s ease-in-out infinite alternate;
-}
-@keyframes twinkle { to { opacity: .15; } }
-
-.earth__canvas {
-  --u: calc(.0625rem * var(--marks, 1)); /* a pixel of the marks: smaller on a small globe (Earth.tsx) */
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  opacity: 0;
-  transition: opacity .9s linear;
-}
-.earth__canvas[data-ready] { opacity: 1; }
-.earth__canvas .scene-container { transform-origin: 0 0; } /* (stretched for a frame as the window changes: Earth.tsx) */
-/* Where the globe is close to the first screen's text, the orbit's line would run on under it: it fades
-   out at the text's edge. */
-@property --under { syntax: "<number>"; inherits: false; initial-value: 1; }
-@media (min-width: 900px) and (max-width: 1279px), (min-width: 600px) and (max-height: 500px) {
-  .earth__canvas {
-    -webkit-mask-image: linear-gradient(90deg, rgb(0 0 0 / var(--under)) calc(var(--from) - 1.5rem), #000 calc(var(--from) + .5rem));
-    mask-image: linear-gradient(90deg, rgb(0 0 0 / var(--under)) calc(var(--from) - 1.5rem), #000 calc(var(--from) + .5rem));
-    transition: opacity .9s linear, --under .5s linear;
+@layer base {
+  * {
+    @apply border-border;
   }
-  .earth__canvas[data-view="0"] { --under: 0; }
-}
-
-/* where the camera looks from, like an instrument: only where there is room to spare */
-.earth__hud { display: none; }
-@media (min-width: 1200px) and (min-height: 860px) {
-  .earth__hud {
-    display: block;
-    position: absolute;
-    left: var(--left);
-    bottom: 1.625rem;
-    z-index: 2;
-    font: 500 .75rem/1 var(--mono);
-    letter-spacing: .08em;
-    color: var(--dim);
-    white-space: pre;
-    transition: opacity .4s linear;
+  /* The page is designed for windows up to 1920 x 945 px. In a larger one, on a big monitor or with the
+     browser zoomed out, everything grows with the window. (All sizes are in rem, hence follow this.) */
+  html {
+    font-size: max(100%, min(100vw / 120, 100vh / 59));
+    scroll-padding-top: 4rem; /* the header's height */
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
   }
-  html:is([data-screen="2"], [data-screen="3"]) .earth__hud { opacity: 0; }
-}
-
-/* Markers: an anchor of no size at the point, its dot centred on it, its label to one side.
-   Earth.tsx places each label where it fits (data-side) or hides it (data-quiet). */
-.sat, .spot, .plane {
-  position: relative;
-  width: 0;
-  height: 0;
-  pointer-events: none;
-  transition: opacity .5s linear;
-}
-/* A place: its dot on the ground and, on a stem above it, a badge for what the place was (home, a
-   degree, a job), leaning aside where it would cover another (Earth.tsx sets --lean, the way the stem
-   points); its label sits beside the badge. */
-@property --lean { syntax: "<angle>"; inherits: true; initial-value: -90deg; }
-.spot {
-  --badge: calc(24 * var(--u));
-  --reach: calc(var(--badge) / 2 + 12 * var(--u)); /* dot to badge centre: keep in step with Earth.tsx (STEM) */
-  --gap: calc(var(--badge) / 2 + 6 * var(--u));
-  --to-x: calc(cos(var(--lean)) * var(--reach));
-  --to-y: calc(sin(var(--lean)) * var(--reach));
-  transition: opacity .5s linear, --lean .6s var(--ease-out);
-}
-@media (max-width: 899px) { .spot { --badge: calc(22 * var(--u)); } }
-@media (min-width: 900px) { .earth__canvas[data-view="1"] .spot { --badge: calc(28 * var(--u)); } }
-.sat { --badge: calc(30 * var(--u)); --gap: calc(var(--badge) / 2 + 6 * var(--u)); } /* --gap: keep in step with Earth.tsx */
-.sat i, .spot i {
-  position: absolute;
-  left: 0;
-  top: 0;
-  border-radius: 50%;
-  transform: translate(-50%, -50%);
-}
-.sat i {
-  display: grid;
-  place-items: center;
-  width: var(--badge);
-  height: var(--badge);
-  background: radial-gradient(circle at 35% 30%, #ffffff, #e6edf8 70%);
-  box-shadow:
-    0 0 0 calc(1 * var(--u)) rgba(255, 255, 255, .7),
-    0 0 0 calc(4 * var(--u)) rgba(94, 242, 214, .16),
-    0 0 calc(18 * var(--u)) rgba(94, 242, 214, .45),
-    0 calc(6 * var(--u)) calc(14 * var(--u)) rgba(0, 0, 0, .5);
-  transform: translate(-50%, -50%) scale(var(--depth, 1));
-}
-.sat svg { width: 58%; height: 58%; }
-.spot i {
-  width: calc(8 * var(--u));
-  height: calc(8 * var(--u));
-  background: #fff;
-  box-shadow: 0 0 0 calc(3 * var(--u)) rgba(255, 255, 255, .14), 0 0 calc(12 * var(--u)) rgba(255, 255, 255, .7);
-  transition: background-color .4s linear, box-shadow .4s linear;
-}
-.spot[data-id="kc"] i { background: var(--teal); box-shadow: 0 0 0 calc(3 * var(--u)) rgba(94, 242, 214, .2), 0 0 calc(14 * var(--u)) rgba(94, 242, 214, .9); }
-.spot[data-active] i,
-.spot[data-landed] i { background: var(--warm); box-shadow: 0 0 0 calc(4 * var(--u)) rgba(255, 180, 94, .22), 0 0 calc(16 * var(--u)) rgba(255, 180, 94, .95); }
-.spot__stem {
-  position: absolute;
-  left: 0;
-  top: calc(-1 * var(--u));
-  width: calc(var(--reach) - var(--badge) / 2);
-  height: calc(2 * var(--u));
-  border-radius: calc(1 * var(--u));
-  background: linear-gradient(90deg, rgba(255, 255, 255, .15), rgba(255, 255, 255, .6));
-  transform-origin: 0 50%;
-  transform: rotate(var(--lean));
-}
-.spot__badge {
-  position: absolute;
-  left: 0;
-  top: 0;
-  display: grid;
-  place-items: center;
-  width: var(--badge);
-  height: var(--badge);
-  margin: calc(var(--badge) / -2) 0 0 calc(var(--badge) / -2);
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #1d2a48, #0a1226 78%);
-  color: #e8eef8;
-  box-shadow:
-    0 0 0 calc(1.5 * var(--u)) rgba(232, 238, 248, .7),
-    0 0 0 calc(4 * var(--u)) rgba(232, 238, 248, .08),
-    0 calc(4 * var(--u)) calc(12 * var(--u)) rgba(0, 0, 0, .55);
-  translate: var(--to-x) var(--to-y);
-  transition: color .4s linear, box-shadow .4s linear;
-}
-.spot__badge svg { width: 56%; height: 56%; }
-.spot[data-id="kc"] .spot__badge { color: var(--teal); box-shadow: 0 0 0 calc(1.5 * var(--u)) rgba(94, 242, 214, .85), 0 0 0 calc(4 * var(--u)) rgba(94, 242, 214, .12), 0 0 calc(14 * var(--u)) rgba(94, 242, 214, .35), 0 calc(4 * var(--u)) calc(12 * var(--u)) rgba(0, 0, 0, .55); }
-.spot[data-id="kc"] .spot__stem { background: linear-gradient(90deg, rgba(94, 242, 214, .2), rgba(94, 242, 214, .7)); }
-.spot[data-active] .spot__badge,
-.spot[data-landed] .spot__badge { color: var(--warm); box-shadow: 0 0 0 calc(1.5 * var(--u)) rgba(255, 180, 94, .95), 0 0 0 calc(4 * var(--u)) rgba(255, 180, 94, .16), 0 0 calc(16 * var(--u)) rgba(255, 180, 94, .55), 0 calc(4 * var(--u)) calc(12 * var(--u)) rgba(0, 0, 0, .55); }
-.spot[data-active] .spot__stem,
-.spot[data-landed] .spot__stem { background: linear-gradient(90deg, rgba(255, 180, 94, .25), rgba(255, 180, 94, .8)); }
-/* a little lift when the plane sets down at the place */
-.spot[data-landed] .spot__badge { animation: arrival .9s var(--ease-out); }
-@keyframes arrival { 30% { scale: 1.22; } }
-
-.sat span, .spot span {
-  position: absolute;
-  left: calc(10 * var(--u));
-  top: 0;
-  transform: translateY(-50%);
-  white-space: nowrap;
-  border-radius: calc(6 * var(--u));
-  background: rgba(5, 10, 22, .84);
-}
-.sat span {
-  padding: calc(4 * var(--u)) calc(8 * var(--u));
-  border: calc(1 * var(--u)) solid rgba(94, 242, 214, .24);
-  font: 500 calc(12 * var(--u))/1 var(--mono);
-  color: var(--text);
-}
-.spot span {
-  display: flex;
-  flex-direction: column;
-  gap: calc(1 * var(--u));
-  padding: calc(3 * var(--u)) calc(9 * var(--u)) calc(4 * var(--u));
-  border: calc(1 * var(--u)) solid rgba(232, 238, 248, .16);
-}
-.spot b { font: 700 calc(12.5 * var(--u))/1.1 var(--font); color: var(--text); }
-.spot em { font: 500 calc(10.5 * var(--u))/1.1 var(--mono); font-style: normal; color: var(--mute); }
-.spot[data-id="kc"] span { border-color: rgba(94, 242, 214, .32); }
-.spot[data-active] span { border-color: rgba(255, 180, 94, .55); }
-.spot[data-active] b { color: var(--warm); }
-.spot span { translate: var(--to-x) var(--to-y); } /* beside the badge, not the dot */
-
-.sat span, .spot span { left: var(--gap); }
-[data-side="left"] span { left: auto; right: var(--gap); }
-[data-side="above"] span { left: 0; top: calc(-1 * var(--gap)); transform: translate(-50%, -100%); }
-[data-side="below"] span { left: 0; top: var(--gap); transform: translate(-50%, 0); }
-.spot[data-side="above"] span { top: calc(-1 * var(--gap) - 6 * var(--u)); } /* clear of the badges either side; keep in step with Earth.tsx */
-[data-quiet] span { display: none; }
-[data-hidden], [data-out]:is(.sat, .spot) { opacity: 0; } /* out: under the text, off the screen's edge, or not in this view */
-
-/* The plane: turned to its heading (--heading) and larger at the top of its climb (--lift), set
-   every frame by Earth.tsx, with its phase in data-phase: on the ground (board, arrived) it sits
-   small with a softer glow; it settles as it touches down; between routes it slips away
-   (data-gone). Under it a tag with the move and its year, or the role it landed in. */
-.plane { --gap: calc(17 * var(--u)); --size: calc(26 * var(--u)); transition: opacity .6s linear; } /* --gap: the tag under the plane, or over it (data-side); keep in step with Earth.tsx */
-.plane[data-gone],
-.plane[data-phase="away"] { opacity: 0; transition-duration: .25s; }
-.plane i {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: var(--size);
-  height: var(--size);
-  margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2);
-  color: #fff7ec;
-  transform: rotate(var(--heading, 0deg)) scale(var(--lift, 1));
-}
-/* Its glow: the shadow of an upright circle, like the badges'. A browser draws those cheaply; any other
-   blur (a drop-shadow filter, a shadow that turns with the plane) can freeze the page for up to a second
-   the first time, which would be just as the first flight comes into view. The flight card has none. */
-.plane::before {
-  content: "";
-  position: absolute;
-  width: calc(8 * var(--u));
-  height: calc(8 * var(--u));
-  margin: calc(-4 * var(--u));
-  border-radius: 50%;
-  background: rgba(255, 180, 94, .5);
-  box-shadow: 0 0 calc(14 * var(--u)) calc(8 * var(--u)) rgba(255, 180, 94, .6);
-  transition: box-shadow .6s linear;
-}
-.plane[data-phase="board"]::before,
-.plane[data-phase="arrived"]::before { box-shadow: 0 0 calc(10 * var(--u)) calc(5 * var(--u)) rgba(255, 180, 94, .4); }
-.plane svg { position: relative; width: 100%; height: 100%; overflow: visible; stroke: rgba(5, 10, 22, .85); stroke-width: 14; paint-order: stroke; }
-.plane[data-phase="arrived"] svg { animation: touchdown .7s var(--ease-out); }
-@keyframes touchdown { from { transform: scale(1.16) translateY(-6%); } }
-.plane span {
-  position: absolute;
-  left: 0;
-  top: var(--gap);
-  transform: translateX(-50%);
-  padding: calc(3 * var(--u)) calc(8 * var(--u));
-  border-radius: calc(6 * var(--u));
-  border: calc(1 * var(--u)) solid rgba(255, 180, 94, .5);
-  background: rgba(5, 10, 22, .84);
-  white-space: nowrap;
-  font: 500 calc(11 * var(--u))/1.2 var(--mono);
-  letter-spacing: .04em;
-  color: var(--warm);
-}
-.plane[data-side="below"] span { left: 0; right: auto; top: var(--gap); transform: translate(-50%, 0); }
-.plane[data-side="above"] span { left: 0; right: auto; top: calc(-1 * var(--gap)); transform: translate(-50%, -100%); }
-.plane[data-side="right"] span { left: var(--gap); right: auto; top: 0; transform: translate(0, -50%); }
-.plane[data-side="left"] span { left: auto; right: var(--gap); top: 0; transform: translate(0, -50%); }
-.plane[data-phase="arrived"] span { border-color: rgba(94, 242, 214, .45); color: var(--teal); }
-
-/* what shows in each view: on the first the logos, named, and Kansas City; on the second every place and
-   the plane; on the horizon nothing, as text runs over it */
-.earth__canvas[data-view="1"] .sat,
-.earth__canvas:is([data-view="2"], [data-view="3"]) :is(.sat, .spot, .plane) { opacity: 0; }
-.earth__canvas[data-view="3"] :is(.sat, .spot, .plane) { transition: none; } /* (the text has just moved in under them) */
-.earth__canvas[data-view="0"] .spot:not([data-id="kc"]) span,
-.earth__canvas:is([data-view="2"], [data-view="3"]) .spot span { display: none; }
-@media (min-width: 900px) {
-  .earth__canvas[data-view="1"] .plane { --size: calc(32 * var(--u)); }
-  .earth__canvas[data-view="1"] .plane span { display: none; } /* the flight card says it */
-}
-
-/* The flight card (components/FlightCard.tsx): the experience screen's move as a flight board
-   shows one, low on the left over the globe. Earth.tsx moves --p, 0 to 1, as the plane flies. */
-.flight {
-  --p: 0;
-  position: absolute;
-  left: var(--left);
-  bottom: 3.375rem;
-  z-index: 2;
-  width: min(23.75rem, 31vw);
-  padding: .875rem 1rem .8125rem;
-  border-radius: 1rem;
-  border: .0625rem solid rgba(232, 238, 248, .12);
-  background: rgba(5, 10, 22, .86);
-  font: 500 .6875rem/1.3 var(--mono);
-  color: var(--dim);
-  opacity: 0;
-  visibility: hidden;
-  transform: translateY(.75rem);
-  transition: opacity .35s linear, transform .5s var(--ease-out), visibility 0s linear .5s;
-}
-.flight[data-on] {
-  opacity: 1;
-  visibility: visible;
-  transform: none;
-  transition: opacity .6s linear .7s, transform .9s var(--ease-out) .7s, visibility 0s;
-}
-.flight__top { display: flex; align-items: center; justify-content: space-between; gap: .75rem; letter-spacing: .08em; text-transform: uppercase; }
-.flight__status { display: inline-flex; align-items: center; gap: .4375rem; flex: none; color: var(--warm); transition: color .4s linear; }
-.flight__status i { width: .375rem; height: .375rem; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 .1875rem color-mix(in srgb, currentColor 24%, transparent); }
-.flight[data-status="Boarding"] .flight__status i { animation: beacon 1.1s steps(2, jump-none) infinite; }
-.flight[data-status="Arrived"] .flight__status { color: var(--teal); }
-.flight[data-status="Origin"] .flight__status { color: var(--mute); }
-@keyframes beacon { 50% { opacity: .2; } }
-
-.flight__route { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .875rem; margin: .875rem 0 .375rem; }
-.flight__route b { display: inline-flex; align-items: center; gap: .5625rem; font: 700 1.5rem/1 var(--mono); letter-spacing: .02em; color: var(--text); }
-/* the badge of the role's place, as on the globe */
-.flight__badge {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 1.625rem;
-  height: 1.625rem;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #1d2a48, #0a1226 78%);
-  color: var(--warm);
-  box-shadow: 0 0 0 .09375rem rgba(255, 180, 94, .95), 0 0 0 .25rem rgba(255, 180, 94, .16);
-}
-.flight__badge svg { width: 56%; height: 56%; }
-.flight[data-origin] .flight__route b:last-child { color: var(--dim); }
-.flight__track { position: relative; height: 1.375rem; }
-.flight__track::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 50%;
-  border-top: .0625rem dashed rgba(232, 238, 248, .28);
-}
-.flight__fill {
-  position: absolute;
-  left: 0;
-  top: calc(50% - .0625rem);
-  width: calc(var(--p) * 100%);
-  height: .125rem;
-  border-radius: .125rem;
-  background: linear-gradient(90deg, rgba(255, 180, 94, .15), var(--warm));
-}
-.flight[data-status="Arrived"] .flight__fill { background: linear-gradient(90deg, rgba(255, 180, 94, .35), var(--teal)); }
-.flight__plane {
-  position: absolute;
-  top: 50%;
-  left: calc(var(--p) * 100%);
-  width: 1.125rem;
-  height: 1.125rem;
-  color: #fff7ec;
-  transform: translate(-50%, -50%) rotate(90deg);
-}
-.flight__plane svg { width: 100%; height: 100%; }
-
-.flight__places { display: flex; justify-content: space-between; gap: 1rem; }
-.flight__places p { display: flex; flex-direction: column; gap: .125rem; min-width: 0; }
-.flight__places p:last-child { align-items: flex-end; text-align: right; }
-.flight__places span { font: 600 .84375rem/1.2 var(--font); color: var(--text); }
-.flight__places em { font-style: normal; font-size: .6875rem; color: var(--dim); }
-.flight__foot {
-  display: flex;
-  justify-content: space-between;
-  gap: .75rem;
-  margin-top: .75rem;
-  padding-top: .625rem;
-  border-top: .0625rem solid var(--line);
-}
-.flight__foot span:first-child { color: var(--mute); }
-.flight__foot span:last-child { flex: none; color: var(--text); font-variant-numeric: tabular-nums; }
-/* the card needs the room beside the text: not on phones or short screens */
-@media (min-width: 1280px) { .flight, .flight__places em { font-size: .75rem; } }
-@media (max-width: 899px), (max-height: 600px) { .flight { display: none; } }
-
-/* ==========================================================================
-   Header
-   ========================================================================== */
-/* the first stop for a keyboard: past the menu */
-.skip {
-  position: fixed;
-  left: .75rem;
-  top: .75rem;
-  z-index: 100;
-  padding: .75rem 1.125rem;
-  border-radius: .625rem;
-  background: var(--teal);
-  color: #03201b;
-  font-weight: 700;
-  translate: 0 -200%;
-}
-.skip:focus { translate: none; }
-.top {
-  position: fixed;
-  inset: 0 0 auto;
-  z-index: 50;
-  height: var(--header-h);
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  gap: .75rem;
-  padding: 0 var(--right) 0 var(--left);
-  background: linear-gradient(rgba(5, 10, 22, .94) 45%, rgba(5, 10, 22, 0));
-}
-.logo {
-  display: inline-flex;
-  align-items: center;
-  gap: .625rem;
-  justify-self: start;
-  min-height: 2.75rem;
-  font-weight: 700;
-  font-size: 1.0625rem;
-  letter-spacing: -.01em;
-  white-space: nowrap;
-}
-.logo__mark { width: 1.75rem; height: 1.75rem; color: var(--text); }
-.logo__sat { fill: var(--teal); }
-
-.nav {
-  display: flex;
-  gap: .125rem;
-  padding: .25rem;
-  border-radius: 62.4375rem;
-  background: rgba(10, 20, 40, .72);
-  -webkit-backdrop-filter: blur(.875rem);
-  backdrop-filter: blur(.875rem);
-}
-.nav__link {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.375rem;
-  padding: 0 1rem;
-  border-radius: 62.4375rem;
-  font-size: .90625rem;
-  font-weight: 600;
-  white-space: nowrap;
-  color: var(--mute);
-  transition: color .25s linear, background-color .25s linear;
-}
-.nav__link:hover { color: var(--text); }
-.nav__link[aria-current] { color: var(--text); background: rgba(94, 242, 214, .16); }
-.nav__short { display: none; }
-
-.top__resume {
-  display: inline-flex;
-  align-items: center;
-  justify-self: end;
-  min-height: 2.5rem;
-  padding: 0 1rem;
-  border-radius: 62.4375rem;
-  border: .0625rem solid rgba(232, 238, 248, .2);
-  font-size: .90625rem;
-  font-weight: 600;
-  transition: color .25s linear, border-color .25s linear;
-}
-.top__resume:hover { color: var(--teal); border-color: rgba(94, 242, 214, .55); }
-@media (pointer: coarse) { .nav__link, .top__resume { min-height: 2.75rem; } }
-
-/* ==========================================================================
-   Screens
-   ========================================================================== */
-main { position: relative; z-index: 1; }
-
-.page {
-  position: relative;
-  min-height: 100vh;
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  padding: calc(var(--header-h) + 1rem) var(--right) 3.5rem var(--left);
-}
-.page__inner { width: 100%; max-width: 85rem; margin: 0 auto; }
-
-/* Decoding text (components/Scramble.tsx). The characters still scrambling are .noise. A rotator
-   stacks every phrase in one grid cell, unseen, so it keeps the size of the longest and the text
-   around it never moves; its caret blinks after the visible phrase. */
-.noise { color: var(--teal); opacity: .7; }
-.rotator { display: inline-grid; vertical-align: bottom; }
-.rotator > * { grid-area: 1 / 1; white-space: nowrap; }
-.rotator__size { visibility: hidden; }
-.rotator--caret .rotator__text::after {
-  content: "";
-  display: inline-block;
-  width: .12em;
-  height: .95em;
-  margin-left: .14em;
-  vertical-align: -.12em;
-  border-radius: .0625rem;
-  background: var(--teal);
-  animation: caret 1.05s steps(1) infinite;
-}
-@keyframes caret { 50% { opacity: 0; } }
-.sr-only {
-  position: absolute;
-  width: .0625rem;
-  height: .0625rem;
-  margin: -.0625rem;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
-
-.title {
-  font-size: clamp(2.125rem, 3.4vw, 3.125rem);
-  font-weight: 700;
-  line-height: 1.05;
-  letter-spacing: -.03em;
-  margin-bottom: 1.125rem;
-}
-.lede { max-width: 92ch; font-size: 1rem; color: var(--mute); text-wrap: balance; }
-
-.actions { display: flex; flex-wrap: wrap; gap: .75rem; }
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: .5625rem;
-  height: 3rem;
-  padding: 0 1.375rem;
-  border-radius: 62.4375rem;
-  border: .0625rem solid rgba(232, 238, 248, .24);
-  background: rgba(10, 20, 40, .7);
-  font-size: .96875rem;
-  font-weight: 600;
-  white-space: nowrap;
-  transition: border-color .25s linear, background-color .25s linear, color .25s linear;
-}
-.btn:hover { border-color: rgba(94, 242, 214, .6); color: var(--teal); }
-.btn--primary { border-color: transparent; background: var(--teal); color: #03201b; }
-.btn--primary:hover { background: #a2f9e9; color: #03201b; border-color: transparent; }
-.btn--round { width: 3rem; padding: 0; }
-.more {
-  display: inline-flex;
-  align-items: center;
-  gap: .375rem;
-  min-height: 2.75rem;
-  margin: .625rem 0 -.5rem;
-  font-weight: 600;
-  color: var(--teal);
-}
-.more:hover { text-decoration: underline; text-underline-offset: .25rem; }
-
-/* ---- 1. Profile: the text on the left, the Earth on the right ---------- */
-.profile { display: flex; flex-direction: column; align-items: flex-start; max-width: var(--column); }
-.profile__name {
-  font-size: clamp(2.875rem, min(6.6vw, 13.5vh), 6rem);
-  font-weight: 700;
-  line-height: .95;
-  letter-spacing: -.045em;
-  /* (the gradient is clipped to the text's box, which must hold the tail of the J) */
-  padding: 0 .06em .06em 0;
-  background: linear-gradient(180deg, #fff 30%, #b8c8e2);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-.profile__role { margin-top: .75rem; font-size: clamp(1.25rem, 1.9vw, 1.6875rem); font-weight: 700; line-height: 1.25; letter-spacing: -.01em; }
-.profile__role span { font-weight: 500; white-space: nowrap; color: var(--mute); }
-.profile__headline { margin-top: 1.125rem; font-size: clamp(1.1875rem, 1.6vw, 1.4375rem); line-height: 1.35; max-width: 34ch; }
-.profile__focus, .reach__topic { font-weight: 600; color: var(--teal); }
-.profile__focus .noise, .reach__topic .noise { color: var(--mute); }
-.profile__intro { margin-top: .875rem; font-size: 1rem; line-height: 1.6; color: var(--mute); max-width: 58ch; }
-.profile .actions { margin-top: 1.625rem; }
-.stats {
-  align-self: stretch;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) max-content;
-  gap: 1.5rem;
-  margin-top: 2.125rem;
-  padding-top: 1.25rem;
-  border-top: .0625rem solid var(--line);
-}
-.stats dt { font-size: clamp(1.1875rem, 1.75vw, 1.5625rem); font-weight: 700; letter-spacing: -.02em; line-height: 1.15; white-space: nowrap; }
-.stats dd { margin-top: .25rem; font-size: .875rem; line-height: 1.4; color: var(--mute); }
-
-.cue { display: none; }
-@media (min-width: 900px) and (min-height: 820px) {
-  .cue {
-    position: absolute;
-    left: 50%;
-    bottom: 1.25rem;
-    display: grid;
-    place-items: center;
-    width: 2.75rem;
-    height: 2.75rem;
-    margin-left: -1.375rem;
-    border-radius: 50%;
-    border: .0625rem solid var(--line);
-    color: var(--mute);
-    transition: color .25s linear, border-color .25s linear;
+  @media (max-height: 30rem) {
+    html {
+      scroll-padding-top: 0;
+    }
   }
-  .cue:hover { color: var(--teal); border-color: rgba(94, 242, 214, .5); }
-}
-
-/* ---- 2. Experience: the Earth on the left, the roles on the right ------ */
-.experience { width: min(51.25rem, 58%); margin-left: auto; }
-.roles {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(10.625rem, 1fr));
-  gap: .625rem;
-  margin-bottom: .625rem;
-}
-.roles__tab {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  padding: .8125rem 1rem .875rem;
-  border-radius: .875rem;
-  border: .0625rem solid var(--line);
-  background: rgba(7, 13, 28, .84);
-  text-align: left;
-  line-height: 1.4;
-  transition: border-color .25s linear, background-color .25s linear;
-}
-.roles__tab:hover { border-color: rgba(232, 238, 248, .3); }
-.roles__tab[aria-selected="true"] { border-color: var(--warm); background: rgba(38, 30, 31, .94); }
-.roles__tab strong { font-size: 1.0625rem; font-weight: 700; }
-.roles__title { font-size: .90625rem; color: var(--soft); }
-.roles__when { font-size: .875rem; color: var(--mute); }
-.roles__tab[aria-selected="true"] .roles__when { color: var(--warm); }
-
-/* All the roles are here, one of them shown. In a tall window the others keep its place open: the column
-   is centred, so it would shift under the pointer, and the page with it, at every change of role. */
-.panels { display: grid; grid-template-columns: minmax(0, 1fr); }
-.role {
-  grid-area: 1 / 1;
-  align-self: start;
-  padding: 1.375rem 1.625rem 1.5rem;
-  border-radius: 1.125rem;
-  background: var(--panel);
-  visibility: hidden;
-}
-.role[data-on] { visibility: visible; animation: role-in .4s var(--ease-out) both; }
-@keyframes role-in { from { opacity: 0; } }
-@media (max-width: 899px), (max-height: 599px) {
-  .page--experience { justify-content: flex-start; }
-  .role:not([data-on]) { display: none; }
-}
-.role h3 { font-size: 1.375rem; font-weight: 700; line-height: 1.25; letter-spacing: -.01em; }
-.role__where { font-weight: 600; color: var(--warm); }
-.role__summary { margin-top: .5rem; font-size: 1rem; color: var(--mute); text-wrap: balance; }
-.role__grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem 1.875rem;
-  margin-top: 1rem;
-  padding-top: 1rem;
-  border-top: .0625rem solid var(--line);
-}
-.role__grid h4 { margin-bottom: .125rem; font-size: .9375rem; font-weight: 700; color: var(--teal); }
-.role__grid p { font-size: .9375rem; line-height: 1.5; color: var(--soft); }
-
-/* ---- 3. Platform: the lakehouse as a diagram (components/Platform.tsx) ---
-   One wire runs through the stages, its lights the data. It takes the colour of the layer it has been
-   through. On a wide screen it runs left to right, and each stage lines its parts up with the others'
-   (subgrid); on a narrow one it runs down the left. */
-.flow {
-  --wire: rgba(94, 242, 214, .5);
-  --glow: #d6fff6;
-  margin-top: 1.625rem;
-}
-.stage h3 { font-size: 1.1875rem; font-weight: 700; line-height: 1.3; }
-.stage > p { font-size: .9375rem; line-height: 1.5; color: var(--soft); }
-.stage--model, .stage--serve, [data-layer="gold"] { --wire: rgba(255, 208, 117, .6); --glow: #fff3d6; }
-[data-layer="bronze"] { --metal: var(--bronze); --rim: #805a3d; --wire: rgba(221, 157, 109, .65); --glow: #ffe7d6; }
-[data-layer="silver"] { --metal: var(--silver); --rim: #7b7b7e; --wire: rgba(211, 220, 234, .6); --glow: #fff; }
-[data-layer="gold"] { --metal: var(--gold); --rim: #927541; }
-
-.node, .medal { position: absolute; z-index: 1; left: 0; width: 2.625rem; height: 2.625rem; border-radius: 50%; }
-.node {
-  display: grid;
-  place-items: center;
-  background: radial-gradient(circle at 35% 30%, #1d2a48, #0a1226 78%);
-  box-shadow: 0 0 0 .09375rem var(--wire), 0 0 0 .375rem var(--space);
-  color: var(--text);
-}
-.node svg { width: 52%; height: 52%; }
-/* (Plain colours in the gradient: with a color-mix() among them, Chrome draws it another way, which can
-   take a second to prepare, in the middle of the glide to the screen before.) */
-.medal {
-  background: radial-gradient(circle at 34% 28%, #fff, var(--metal) 42%, var(--rim));
-  box-shadow: 0 0 0 .375rem var(--space), 0 0 1.625rem color-mix(in srgb, var(--metal) 45%, transparent);
-}
-.medal::after { content: ""; position: absolute; inset: .375rem; border-radius: 50%; border: .09375rem solid rgba(20, 12, 4, .28); }
-.layers strong { font-size: 1rem; font-weight: 700; line-height: 1.3; }
-.layers li > span:last-child { font-size: .90625rem; line-height: 1.3; white-space: nowrap; color: var(--mute); }
-
-.tools { display: flex; flex-wrap: wrap; gap: .25rem 1rem; font-size: .90625rem; font-weight: 600; line-height: 1.4; }
-.tools li { display: inline-flex; align-items: center; gap: .4375rem; }
-.tools svg { flex: none; width: 1.0625rem; height: 1.0625rem; }
-.outputs strong { display: block; font-size: .96875rem; font-weight: 700; line-height: 1.3; }
-.outputs .tools { gap: .0625rem .75rem; font-size: .875rem; font-weight: 500; color: var(--soft); }
-.outputs .tools svg { width: .875rem; height: .875rem; }
-.outputs .tools li { gap: .3125rem; }
-
-.rails { display: grid; gap: .5rem; margin-top: 1.5rem; }
-.rails > div {
-  display: grid;
-  grid-template-columns: 5.25rem minmax(0, 1fr);
-  gap: .125rem 1rem;
-  padding: .6875rem 1.125rem;
-  border-radius: .75rem;
-  border: .0625rem solid var(--line);
-  background: rgba(9, 17, 35, .82);
-  font-size: .9375rem;
-  line-height: 1.5;
-}
-.rails dt { font-weight: 700; color: var(--teal); }
-.rails dd { color: var(--soft); }
-
-@keyframes stream-x { to { background-position: 1.5rem 0, 0 50%; } }
-@keyframes stream-y { to { background-position: 0 1.5rem, 50% 0; } }
-@keyframes stream-fan { to { stroke-dashoffset: -1.5rem; } }
-
-@media (min-width: 1024px) {
-  .flow {
-    --track: 10.75rem;
-    --apart: clamp(.75rem, 1.6vw, 1.5rem); /* between the columns' text */
-    display: grid;
-    grid-template-columns: minmax(6.75rem, .9fr) minmax(11.375rem, 1.25fr) minmax(16rem, 2fr) minmax(11.875rem, 1.75fr) minmax(13.375rem, 1.9fr);
-    grid-template-rows: auto var(--track) auto auto;
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
   }
-  .stage { display: grid; grid-row: span 4; grid-template-rows: subgrid; align-items: start; }
-  .stage > .tools, .stage > p { padding-right: var(--apart); }
-  .stage > .tools { grid-row: 3; flex-direction: column; margin-bottom: .625rem; }
-  .stage > p { grid-row: 4; }
-  .stage--refine > .tools { flex-direction: row; }
-  .stage--serve > p { padding-right: 0; }
-  .stage__track { position: relative; align-self: stretch; }
-  .node--narrow { display: none; }
-  .node, .medal { top: 50%; translate: 0 -50%; }
-
-  /* the wire */
-  .stage--ingest .stage__track::before,
-  .stage--model .stage__track::before,
-  .layers li::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: calc(50% - .125rem);
-    height: .25rem;
-    background:
-      radial-gradient(circle, var(--glow) .0875rem, transparent .11875rem) 0 0 / 1.5rem .25rem repeat-x,
-      linear-gradient(var(--wire), var(--wire)) 0 50% / 100% .09375rem no-repeat;
-    animation: stream-x 1.5s linear infinite;
+  body {
+    @apply bg-background text-foreground font-sans text-[1.0625rem] leading-relaxed antialiased;
+    font-variant-ligatures: no-common-ligatures;
   }
-  .fan { width: 100%; height: 100%; overflow: visible; }
-  .fan path { fill: none; stroke: var(--wire); stroke-width: .09375rem; vector-effect: non-scaling-stroke; }
-  .fan .fan__dots { stroke: var(--glow); stroke-width: .175rem; stroke-linecap: round; stroke-dasharray: 0 1.5rem; animation: stream-fan 1.5s linear infinite; }
-
-  .stage--sources .stage__track { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: .75rem; }
-  .ports { display: grid; grid-auto-rows: 1fr; font-size: .96875rem; font-weight: 600; }
-  .ports li { display: flex; align-items: center; }
-  .layers { display: grid; grid-template: minmax(0, 1fr) / repeat(3, minmax(0, 1fr)); }
-  .layers li { position: relative; display: flex; flex-direction: column; padding-top: calc(var(--track) / 2 + 1.875rem); }
-  .stage--serve .stage__track { display: grid; grid-template: minmax(0, 1fr) / clamp(1.875rem, 4.4vw, 3.75rem) minmax(0, 1fr); column-gap: .75rem; }
-  .outputs { display: grid; grid-auto-rows: minmax(0, 1fr); } /* (level with the ends of the fan) */
-  .outputs > li { align-self: center; }
-}
-@media (min-width: 1024px) and (max-width: 1240px) {
-  .stage--serve .stage__track { grid-template-columns: 1.875rem minmax(0, 1fr); column-gap: .625rem; }
-  .outputs svg { display: none; }
-}
-
-@media (max-width: 1023px) {
-  .stage { position: relative; padding: 0 0 1.75rem 3.75rem; }
-  .stage:last-child { padding-bottom: 0; }
-  .stage::before {
-    content: "";
-    position: absolute;
-    left: 1.1875rem;
-    top: 0;
-    bottom: 0;
-    width: .25rem;
-    background:
-      radial-gradient(circle, var(--glow) .0875rem, transparent .11875rem) 0 0 / .25rem 1.5rem repeat-y,
-      linear-gradient(var(--wire), var(--wire)) 50% 0 / .09375rem 100% no-repeat;
-    animation: stream-y 1.5s linear infinite;
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 3px;
   }
-  /* (teal down to the medals and gold after them: it changes behind the silver one) */
-  .stage--refine::before {
-    background:
-      radial-gradient(circle, var(--glow) .0875rem, transparent .11875rem) 0 0 / .25rem 1.5rem repeat-y,
-      linear-gradient(rgba(94, 242, 214, .5) 7.3125rem, rgba(255, 208, 117, .6) 7.3125rem) 50% 0 / .09375rem 100% no-repeat;
+  .bg-field :focus-visible {
+    outline-color: var(--now);
   }
-  .stage--serve::before { bottom: auto; height: 1.25rem; }
-  .stage h3 { display: flex; align-items: center; min-height: 2.625rem; }
-  .node { top: 0; }
-  .fan { display: none; }
-  .ports { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .25rem; font-size: .9375rem; font-weight: 600; }
-  .ports li { padding: .3125rem .8125rem; border-radius: 62.4375rem; border: .0625rem solid rgba(94, 242, 214, .4); }
-  .layers li { position: relative; display: flex; flex-wrap: wrap; align-items: baseline; align-content: center; column-gap: .5625rem; height: 3.125rem; }
-  .medal { left: -3.75rem; top: .25rem; }
-  .stage > .tools { margin: .25rem 0 .5rem; }
-  .outputs { display: grid; gap: .625rem; margin: .125rem 0 .75rem; }
-}
-@media (min-width: 600px) and (max-width: 1023px) {
-  /* room for each stage's words beside its tools */
-  .stage:not(.stage--sources) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); column-gap: 1.75rem; align-items: start; }
-  .stage h3, .stage__track, .stage > .tools { grid-column: 1; }
-  .stage > p { grid-column: 2; grid-row: 1 / span 3; padding-top: .5625rem; }
+  ::selection {
+    background: var(--now);
+    color: var(--on-now);
+  }
 }
 
-/* ---- 4. Skills & contact: over the Earth's horizon --------------------- */
-.page--contact { padding-bottom: 0; }
-.contact {
-  display: grid;
-  grid-template-columns: minmax(0, 1.75fr) minmax(20.625rem, 1fr);
-  gap: clamp(2rem, 5vw, 5rem);
-  align-items: start;
-  margin: auto;
-}
-.skills__list > div {
-  display: grid;
-  grid-template-columns: minmax(8.125rem, 12.5rem) minmax(0, 1fr);
-  gap: .0625rem 1.25rem;
-  padding: .5625rem 0;
-  border-top: .0625rem solid var(--line);
-  font-size: .9375rem;
-  line-height: 1.45;
-}
-.skills__list dt { font-weight: 700; }
-.skills__list dd { color: var(--soft); }
-
-.reach {
-  padding: 1.75rem 1.75rem 1.875rem;
-  border-radius: 1.25rem;
-  background: var(--panel);
-}
-.reach h2 { font-size: clamp(1.875rem, 2.6vw, 2.375rem); font-weight: 700; letter-spacing: -.03em; line-height: 1.1; margin-bottom: .875rem; }
-.reach__topic { font-weight: 700; }
-.reach__list { margin-bottom: 1.25rem; }
-.reach__list li { display: flex; align-items: center; gap: .75rem; min-height: 2.75rem; font-size: 1rem; line-height: 1.35; }
-.reach__list svg { flex: none; color: var(--teal); }
-.reach__list a { min-width: 0; padding: .75rem 0; overflow-wrap: anywhere; text-decoration: underline; text-decoration-color: rgba(94, 242, 214, .55); text-underline-offset: .25rem; transition: color .25s linear; }
-.reach__list a:hover { color: var(--teal); }
-.reach .btn { flex: 1 1 auto; padding: 0 .875rem; }
-
-.foot {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: .25rem 1.75rem;
+/* The column every section shares. */
+@utility wrap {
   width: 100%;
-  max-width: 85rem;
-  margin: 0 auto;
-  padding: 1.625rem 0 calc(1.25rem + env(safe-area-inset-bottom));
-  font-size: .84375rem;
-  /* in the middle, where the Earth's horizon stands highest: on the night side, not across its bright edge */
-  color: var(--text);
-  text-shadow: 0 0 .25rem var(--space), 0 0 .625rem var(--space);
+  max-width: 80rem;
+  margin-inline: auto;
+  padding-left: max(1.25rem, env(safe-area-inset-left));
+  padding-right: max(1.25rem, env(safe-area-inset-right));
+  @media (width < 20rem) {
+    padding-inline: 0.75rem;
+  }
+  @media (width >= 40rem) {
+    padding-left: max(2rem, env(safe-area-inset-left));
+    padding-right: max(2rem, env(safe-area-inset-right));
+  }
 }
 
-/* ==========================================================================
-   Scrollbar: a thin glass rail in place of the native one (mouse only)
-   ========================================================================== */
-.scrollbar { display: none; }
-@media (hover: hover) and (pointer: fine) {
-  html:has(.scrollbar) { scrollbar-width: none; }
-  html:has(.scrollbar)::-webkit-scrollbar { display: none; }
-
-  .scrollbar {
-    display: block;
-    position: fixed;
+/* The bar along the top stays in view, unless the window is low. The browser keeps whatever has the focus
+   clear of the bar (scroll-padding-top above); the bar's own links are told apart by their margin, or the
+   page would scroll whenever the focus moved to one of them. */
+@utility pinned {
+  @media not (max-height: 30rem) {
+    position: sticky;
     top: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 60;
-    width: 1rem;
-  }
-  .scrollbar[hidden] { display: none; }
-  .scrollbar::before {
-    content: "";
-    position: absolute;
-    inset: .25rem;
-    border-radius: .25rem;
-    background: rgba(255, 255, 255, .08);
-    opacity: 0;
-    transition: opacity .2s linear;
-  }
-  .scrollbar:hover::before,
-  .scrollbar.is-dragging::before { opacity: 1; }
-  .scrollbar__thumb { position: absolute; top: 0; left: 0; right: 0; cursor: grab; }
-  .scrollbar.is-dragging .scrollbar__thumb { cursor: grabbing; }
-  .scrollbar__thumb::before {
-    content: "";
-    position: absolute;
-    inset: .25rem .25rem .25rem .5rem;
-    border-radius: .25rem;
-    background: rgba(255, 255, 255, .26);
-    transition: left .2s var(--ease), background-color .35s linear;
-  }
-  .scrollbar:hover .scrollbar__thumb::before,
-  .scrollbar.is-dragging .scrollbar__thumb::before { left: .25rem; background: rgba(94, 242, 214, .6); }
-}
-
-/* ==========================================================================
-   Reveal on scroll
-   ========================================================================== */
-/* Each part fades in as it comes up from the bottom edge. The scroll position itself drives it, not a
-   script, so nothing can be left hidden: at rest a part is all there, and a browser without
-   scroll-driven animations simply shows everything. */
-@supports (animation-timeline: view()) {
-  @media screen and (prefers-reduced-motion: no-preference) {
-    .reveal {
-      animation: reveal linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry min(100%, 11.25rem);
+    & :is(a, button) {
+      scroll-margin-block: -4rem 4rem;
     }
   }
 }
-@keyframes reveal { from { opacity: 0; translate: 0 1.75rem; } }
 
-/* ==========================================================================
-   Responsive
-   ========================================================================== */
-@media (min-width: 900px) and (max-width: 1100px) {
-  .experience { width: 63%; }
-  .nav__link { padding: 0 .8125rem; }
-  .role { padding: 1.25rem 1.375rem 1.375rem; }
-  .role__grid { gap: .875rem 1.375rem; }
-  .role__grid p { font-size: .90625rem; line-height: 1.45; }
-  .reach { padding-left: 1.375rem; padding-right: 1.375rem; }
-  .reach__list li { font-size: .9375rem; gap: .625rem; }
-}
-/* the roles stay side by side, each line of theirs unbroken */
-@media (min-width: 900px) and (max-width: 1200px) {
-  .roles { grid-template-columns: repeat(auto-fit, minmax(9.375rem, 1fr)); }
-  .roles__tab { padding-left: .75rem; padding-right: .75rem; }
-  .roles__tab strong { font-size: clamp(.90625rem, 1.6vw, 1.0625rem); }
-  .roles__title { font-size: .875rem; }
+/* The one display voice: Mona Sans, wide and heavy. */
+@utility display {
+  font-stretch: 116%;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  line-height: 1.02;
+  text-wrap: balance;
 }
 
-/* Laptop windows are short: less air, so that each screen still fits. */
-@media (min-width: 900px) and (max-height: 800px) {
-  .page { padding-top: calc(var(--header-h) + .25rem); padding-bottom: 1.75rem; }
-  .page--contact { padding-bottom: 0; }
-  .title { font-size: clamp(2rem, 3vw, 2.5rem); margin-bottom: .75rem; }
-  .more { margin: .25rem 0 -.75rem; }
-  .profile .actions { margin-top: 1.375rem; }
-  .stats { margin-top: 1.625rem; padding-top: 1.125rem; }
-  .role { padding: 1.125rem 1.5rem 1.25rem; }
-  .role__grid { gap: .75rem 1.75rem; margin-top: .75rem; padding-top: .75rem; }
-  .flow { --track: 10rem; margin-top: 1rem; }
-  .stage > p, .rails > div { font-size: .90625rem; line-height: 1.45; }
-  .rails { gap: .375rem; margin-top: 1rem; }
-  .rails > div { padding: .5rem 1rem; }
-  .skills__list > div { padding: .375rem 0; font-size: .90625rem; }
-  .reach { padding-top: 1.375rem; padding-bottom: 1.5rem; }
-  .foot { padding-top: .875rem; padding-bottom: .875rem; }
-}
-@media (min-width: 900px) and (max-height: 740px), (min-width: 900px) and (max-width: 1100px) and (max-height: 800px) {
-  .page:not(.page--contact) { padding-bottom: 1rem; }
-  .roles__tab { padding-top: .5625rem; padding-bottom: .625rem; }
+@utility print-color-adjust-exact {
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
 }
 
-/* NARROW: the globe above the text, which carries its own dark ground, so it stays readable as it
-   scrolls over the globe. */
-@media (max-width: 899px) and (min-height: 501px), (max-width: 599px) and (min-height: 431px) {
-  :root {
-    --header-h: 4rem;
-    --column: 100%;
-    /* small enough for the whole orbit to fit across, and for the way to reach Jacob to fit below */
-    --globe-r: min((50vw - 1.375rem) / 1.37, 17lvh);
-    --globe-x: 50vw;
-    --globe-y: calc(var(--header-h) + 1.1 * var(--globe-r) + .5rem);
+/* On arrival the career draws itself once, from the first year to today. */
+@utility draw {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: draw 1.1s cubic-bezier(0.65, 0, 0.2, 1) 0.15s backwards;
   }
-  html[data-screen="1"] .earth:not([data-live]) .earth__poster { left: 50vw; }
-  .earth { background: radial-gradient(85% 30% at 50% var(--globe-y), rgba(46, 96, 196, .16), transparent 70%), var(--space); }
-
-  .page { justify-content: flex-start; padding-bottom: 4rem; }
-  .page--profile { padding-top: calc(var(--header-h) + 2.2 * var(--globe-r) + 1.625rem); }
-  .page--experience { padding-top: 40svh; }
-  .page--platform, .page--contact { padding-top: calc(var(--header-h) + 1.5rem); }
-  .page--contact { padding-bottom: 0; }
-  :is(.page--profile, .page--experience) .page__inner { position: relative; z-index: 0; }
-  :is(.page--profile, .page--experience) .page__inner::before {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    inset: -2.25rem calc(-1 * var(--right)) -4rem calc(-1 * var(--left));
-    background: linear-gradient(rgba(5, 10, 22, 0), rgba(5, 10, 22, .92) 2.75rem, rgba(5, 10, 22, .92) calc(100% - 2.5rem), rgba(5, 10, 22, 0));
+}
+@keyframes draw {
+  from {
+    clip-path: inset(0 100% 0 0);
   }
-
-  .experience { width: auto; }
-  .role { background: rgba(9, 17, 35, .9); }
-}
-
-/* Phones and small tablets, upright or sideways. */
-@media (max-width: 899px) {
-  .lede, .profile__intro { font-size: 1.03125rem; }
-  .top__resume { display: none; } /* it's on the first screen */
-  .contact { grid-template-columns: minmax(0, 1fr); margin: 0 auto auto; }
-  .reach { order: -1; } /* (the menu's Contact lands here) */
-}
-@media (max-width: 760px) {
-  .logo span { display: none; }
-  .logo { padding: 0 .5rem; margin-left: -.5rem; } /* (wide enough for a finger) */
-  .profile .actions { display: grid; grid-template-columns: 1fr 1fr 3rem; gap: .5rem; align-self: stretch; max-width: 26.25rem; }
-  .profile .btn { padding: 0; }
-}
-@media (max-height: 500px) { :root { --header-h: 3.75rem; } }
-@media (max-width: 1023px), (max-height: 500px) {
-  /* the last two screens are taller than the window here, so they cover the globe, which then stops
-     drawing (Earth.tsx: asleep) */
-  .page--platform, .page--contact { background: linear-gradient(rgba(5, 10, 22, 0), var(--space) 3.5rem); }
-  /* down to the foot of the page, where the Earth's horizon rises */
-  .page--contact {
-    --foot: max(5.5rem, 19lvh);
-    background: linear-gradient(rgba(5, 10, 22, 0), var(--space) 3.5rem, var(--space) calc(100% - var(--foot) - 6rem), rgba(5, 10, 22, 0) calc(100% - var(--foot)));
-  }
-  .foot { padding-top: calc(var(--foot) + 1rem); }
-}
-@media (max-width: 899px), (max-height: 500px) {
-  /* who, what, and how to get in touch, in the first look; the rest below */
-  .profile .actions { order: 1; }
-  .profile__intro { order: 2; margin-top: 1.625rem; }
-  .stats { order: 3; }
-}
-@media (max-width: 700px) {
-  .role__grid { grid-template-columns: 1fr; }
-  .role__grid p, .stage > p, .rails > div, .skills__list > div { font-size: 1rem; }
-}
-@media (min-width: 900px) and (max-width: 1100px) {
-  .stats { grid-template-columns: 1fr 1.3fr; gap: .875rem 1.25rem; }
-  .stats > div:nth-child(3) { grid-column: 1 / -1; }
-}
-@media (max-width: 599px) {
-  /* the menu takes the whole bar, every screen by name */
-  .logo { display: none; }
-  .top { grid-template-columns: minmax(0, 1fr); padding-left: .75rem; padding-right: .75rem; }
-  .nav { justify-content: space-between; }
-  .nav__link { flex: 1 1 auto; justify-content: center; padding: 0 .375rem; font-size: clamp(.8125rem, 3.7vw, .9375rem); }
-  .nav__long { display: none; }
-  .nav__short { display: inline; }
-
-  .roles { grid-template-columns: 1fr; }
-  .role { padding: 1.25rem 1.125rem 1.375rem; }
-  .stats { grid-template-columns: 1fr 1.3fr; gap: 1.25rem; }
-  .stats > div:nth-child(3) { grid-column: 1 / -1; }
-  .stats dt { font-size: 1.375rem; }
-  .stats dd { font-size: .9375rem; }
-  .rails > div { grid-template-columns: 1fr; padding: .8125rem 1rem .875rem; }
-  .skills__list > div { grid-template-columns: 1fr; padding: .75rem 0; }
-  .reach { padding: 1.5rem 1.25rem 1.625rem; }
-}
-
-/* COMPACT: the bare globe at the right edge, the text over it. */
-@media (max-width: 599px) and (max-height: 430px), (max-height: 299px) {
-  :root {
-    --header-h: 3.25rem;
-    --column: 37.5rem;
-    --globe-r: min(60lvh, 34vw);
-    --globe-x: calc(100vw - .45 * var(--globe-r));
-    --globe-y: 54lvh;
-  }
-  .page { justify-content: flex-start; padding-top: calc(var(--header-h) + .75rem); padding-bottom: 2.5rem; }
-  .page--contact { padding-bottom: 0; }
-  .profile { max-width: min(100%, var(--column)); }
-  .profile__name { font-size: clamp(2rem, 11vw, 2.875rem); }
-  .experience { width: auto; }
-}
-
-@media (max-width: 359px), (min-width: 600px) and (max-width: 760px) and (max-height: 500px) {
-  .profile .btn:not(.btn--round) svg { display: none; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: .01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: .01ms !important;
-    transition-delay: 0s !important;
+  to {
+    clip-path: inset(0 0 0 0);
   }
 }
 
-/* On paper: the words, dark on white. (The résumé page is the one made for printing.) */
+/* On paper: dark text on white, whatever the theme, as browsers leave backgrounds out. */
 @media print {
-  :root { --space: #fff; --text: #111; --soft: #222; --mute: #333; --dim: #444; --teal: #0b5d50; --warm: #7a4a00; --line: #ccc; }
-  *, *::before, *::after { background: none !important; box-shadow: none !important; }
-  html { font-size: 16px !important; background: #fff !important; }
-  .earth, .top, .cue, .scrollbar, .actions, .more, .fan { display: none !important; }
-  .page { display: block; min-height: 0; padding: 0 0 1.25rem; }
-  .profile, .experience { max-width: none; width: auto; }
-  .profile__name { color: #111; }
-  .contact { display: block; }
-  .panels { display: block; }
-  .role, .role:not([data-on]) { display: block; visibility: visible; margin-bottom: .625rem; border: .0625rem solid var(--line); }
+  :root,
+  .dark {
+    --background: #ffffff;
+    --foreground: #0b2227;
+    --muted: #ffffff;
+    --muted-foreground: #33484e;
+    --border: #cfd9db;
+    --field: #ffffff;
+    --field-foreground: #0b2227;
+    --field-muted: #465d64;
+    --field-line: #cfd9db;
+  }
+  html {
+    color-scheme: light !important; /* over the theme's own, set on the element */
+    font-size: 11px;
+  }
 }

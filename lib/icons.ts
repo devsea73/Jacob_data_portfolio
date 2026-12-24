@@ -1,32 +1,45 @@
-/* The logos for the stack, each place's badge and the plane, taken from Iconify's open icon sets
-   (logos and simple-icons: CC0; Phosphor: MIT). This runs on the server only, at build time, so just
-   the icons used reach the browser, not the sets. */
+/* The tools' logos, from Iconify's open icon set "simple-icons" (CC0). This runs on the server only, at
+   build time, so just the logos used reach the browser, not the set. */
 import 'server-only';
-import { getIconData, iconToSVG, replaceIDs } from '@iconify/utils';
-import { icons as logos, type IconifyJSON } from '@iconify-json/logos';
-import { icons as phosphor } from '@iconify-json/ph';
-import { icons as simpleIcons } from '@iconify-json/simple-icons';
-import { orbit, places, type PlaceId } from './content';
+import { getIconData, iconToSVG } from '@iconify/utils';
+import { icons } from '@iconify-json/simple-icons';
 
-/** An icon ready to draw: the inside of an <svg> and its viewBox; color for one-colour icons. */
-export type Glyph = { viewBox: string; body: string; color?: string };
-export type Glyphs = { orbit: Record<string, Glyph>; places: Record<PlaceId, Glyph>; plane: Glyph };
+/** A tool's name, as lib/content.ts writes it, and its logo in the set. Tools without one are shown by
+    name alone. (The set's "delta" is the airline, not Delta Lake.) */
+const LOGOS: Record<string, string> = {
+  Airflow: 'apacheairflow',
+  Databricks: 'databricks',
+  Datadog: 'datadog',
+  dbt: 'dbt',
+  Docker: 'docker',
+  Git: 'git',
+  Grafana: 'grafana',
+  Jenkins: 'jenkins',
+  Kafka: 'apachekafka',
+  Kubernetes: 'kubernetes',
+  LangChain: 'langchain',
+  LangGraph: 'langgraph',
+  MLflow: 'mlflow',
+  OpenTelemetry: 'opentelemetry',
+  PostgreSQL: 'postgresql',
+  'Power BI': 'powerbi',
+  PySpark: 'apachespark',
+  Python: 'python',
+  Scala: 'scala',
+  Snowflake: 'snowflake',
+  Spark: 'apachespark',
+  Tableau: 'tableau',
+  Terraform: 'terraform',
+};
 
-const SETS: Record<string, IconifyJSON> = { logos, 'simple-icons': simpleIcons, ph: phosphor };
+/** Logos drawn so finely that they fade at the size of the text: these get a thin outline. */
+const FINE = ['apacheairflow', 'databricks', 'postgresql', 'jenkins'];
 
-export function glyph(name: string, color?: string): Glyph {
-  const [prefix, icon] = name.split(':');
-  const data = SETS[prefix] && getIconData(SETS[prefix], icon);
-  if (!data) throw new Error(`No icon called "${name}"`);
+export function logo(name: string) {
+  const icon = LOGOS[name];
+  if (!icon) return undefined;
+  const data = getIconData(icons, icon);
+  if (!data) throw new Error(`No icon called "${icon}"`);
   const { attributes, body } = iconToSVG(data);
-  // gradient ids made unique, as several logos share the page
-  return { viewBox: attributes.viewBox, body: replaceIDs(body), ...(color ? { color } : {}) };
-}
-
-export function glyphs(): Glyphs {
-  return {
-    orbit: Object.fromEntries(orbit.map((tech) => [tech.name, glyph(tech.icon, tech.color)])),
-    places: Object.fromEntries(Object.entries(places).map(([id, place]) => [id, glyph(place.icon)])) as Record<PlaceId, Glyph>,
-    plane: glyph('ph:airplane-fill'), // nose up
-  };
+  return { viewBox: attributes.viewBox, body, fine: FINE.includes(icon) };
 }

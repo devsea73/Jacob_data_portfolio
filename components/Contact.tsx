@@ -1,89 +1,68 @@
-'use client';
+import { profile } from '@/lib/content';
+import CopyEmail from './CopyEmail';
 
-import { useEffect, useState } from 'react';
-import { profile, skills } from '@/lib/content';
-import { Check, Copy, LinkedIn, Mail, Phone, Pin } from './Icons';
-import { Rotator } from './Scramble';
+const link = 'underline decoration-field-line decoration-2 underline-offset-[0.3em] transition-colors hover:decoration-now';
 
-const tel = 'tel:+1' + profile.phone.replace(/\D/g, '');
-
-/** Copies the address, for those whose browser opens no mail app. */
-function CopyEmail() {
-  const [copied, setCopied] = useState(false);
-  useEffect(() => {
-    if (!copied) return undefined;
-    const done = setTimeout(() => setCopied(false), 2000);
-    return () => clearTimeout(done);
-  }, [copied]);
-  const copy = () => navigator.clipboard?.writeText(profile.email).then(() => setCopied(true), () => {});
-  return (
-    <button type="button" className="btn" onClick={copy}>
-      {copied ? <Check size={17} /> : <Copy size={17} />}
-      <span aria-live="polite">{copied ? 'Copied' : 'Copy email'}</span>
-    </button>
-  );
-}
-
-/** Screen 4: the full toolkit and how to get in touch, over the Earth's horizon. */
+/** How to reach Jacob. */
 export default function Contact() {
-  return (
-    <section className="page page--contact" id="contact" data-page aria-labelledby="skills-title">
-      <div className="page__inner contact">
-        <div className="skills">
-          <h2 id="skills-title" className="title reveal">
-            Skills
-          </h2>
-          <dl className="skills__list reveal">
-            {skills.map(({ group, items }) => (
-              <div key={group}>
-                <dt>{group}</dt>
-                <dd>{items}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-
-        <aside className="reach reveal" aria-labelledby="reach-title" data-glass>
-          <h2 id="reach-title">
-            Let’s talk
-            <br />
-            <Rotator className="rotator--caret reach__topic" words={profile.talk} />
-          </h2>
-          <ul className="reach__list">
-            <li>
-              <Mail />
-              <a href={'mailto:' + profile.email}>{profile.email}</a>
-            </li>
-            {profile.phone && (
-              <li>
-                <Phone />
-                <a href={tel}>{profile.phone}</a>
-              </li>
-            )}
-            <li>
-              <LinkedIn />
-              <a href={profile.linkedin} target="_blank" rel="noopener noreferrer">
-                {profile.linkedinLabel}
+  const ways = [
+    {
+      label: 'Email',
+      value: (
+        <span className="flex flex-wrap items-center gap-x-5 gap-y-3">
+          <a className={link + ' break-all'} href={'mailto:' + profile.email}>
+            {profile.email}
+          </a>
+          <CopyEmail />
+        </span>
+      ),
+    },
+    ...(profile.phone
+      ? [
+          {
+            label: 'Phone',
+            value: (
+              <a className={link} href={'tel:+1' + profile.phone.replace(/\D/g, '')}>
+                {profile.phone}
               </a>
-            </li>
-            <li>
-              <Pin />
-              <span>{profile.location}</span>
-            </li>
-          </ul>
-          <div className="actions">
-            <a className="btn btn--primary" href={'mailto:' + profile.email}>
-              <Mail size={17} /> Email {profile.name.split(' ')[0]}
-            </a>
-            <CopyEmail />
-          </div>
-        </aside>
+            ),
+          },
+        ]
+      : []),
+    {
+      label: 'LinkedIn',
+      value: (
+        <a className={link + ' break-words'} href={profile.linkedin} target="_blank" rel="noopener noreferrer">
+          {profile.linkedinLabel}
+          <span className="sr-only"> (opens in a new tab)</span>
+        </a>
+      ),
+    },
+    { label: 'Location', value: profile.location },
+  ];
+
+  return (
+    <section id="contact" data-section aria-labelledby="contact-title" className="bg-field text-field-foreground">
+      <div className="wrap grid gap-x-8 gap-y-10 pt-16 pb-14 lg:grid-cols-12 lg:pt-24 lg:pb-20">
+        <h2 id="contact-title" className="display text-4xl sm:text-5xl lg:col-span-4">
+          Let’s talk data
+        </h2>
+        <dl className="divide-y divide-field-line lg:col-span-8">
+          {ways.map(({ label, value }) => (
+            <div key={label} className="grid gap-x-8 gap-y-1 py-5 first:pt-0 last:pb-0 sm:grid-cols-[11.5rem_minmax(0,1fr)] sm:items-baseline xl:grid-cols-[15rem_minmax(0,1fr)]">
+              <dt className="text-field-muted">{label}</dt>
+              <dd className="text-xl sm:text-2xl">{value}</dd>
+            </div>
+          ))}
+        </dl>
       </div>
-      <footer className="foot">
-        <span suppressHydrationWarning>
+      <footer className="wrap flex flex-wrap justify-between gap-x-8 gap-y-2 pb-8 text-[0.9375rem] text-field-muted">
+        <span>
           © {new Date().getFullYear()} {profile.name}
         </span>
-        <span>Earth: NASA Black Marble</span>
+        <a className="hover:text-field-foreground" href="#top">
+          Back to top
+        </a>
       </footer>
     </section>
   );

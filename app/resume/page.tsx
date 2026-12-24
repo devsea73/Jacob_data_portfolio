@@ -1,5 +1,8 @@
+import { ArrowLeftIcon } from 'lucide-react';
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { profile, roles, skills, type Role } from '@/lib/content';
+import { period } from '@/lib/dates';
 import SaveButton from './SaveButton';
 import styles from './resume.module.css';
 
@@ -14,7 +17,7 @@ function Entry({ role }: { role: Role }) {
       <h3>
         {role.title}, {role.org}
       </h3>
-      <p className={styles.when}>{role.when}</p>
+      <p className={styles.when}>{period(role)}</p>
       {role.kind === 'work' && role.highlights.length === 0 && <p className={styles.about}>{role.summary}</p>}
       {role.highlights.length > 0 && (
         <ul>
@@ -37,7 +40,9 @@ export default function Resume() {
   return (
     <div className={styles.desk}>
       <nav className={styles.bar} aria-label="Résumé">
-        <a href="/">Back to the portfolio</a>
+        <Link href="/">
+          <ArrowLeftIcon /> Portfolio
+        </Link>
         <SaveButton />
       </nav>
       <main className={styles.sheet}>
@@ -76,7 +81,7 @@ export default function Resume() {
             {skills.map(({ group, items }) => (
               <div key={group}>
                 <dt>{group}</dt>
-                <dd>{items}</dd>
+                <dd>{items.join(', ')}</dd>
               </div>
             ))}
           </dl>

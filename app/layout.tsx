@@ -1,20 +1,16 @@
 import type { Metadata, Viewport } from 'next';
-import { JetBrains_Mono, Urbanist } from 'next/font/google';
+import { Mona_Sans } from 'next/font/google';
+import { ThemeProvider } from 'next-themes';
+import KeepPlace from '@/components/KeepPlace';
+import { Toaster } from '@/components/ui/sonner';
 import { profile } from '@/lib/content';
 import './globals.css';
 
-const urbanist = Urbanist({
+// one family for everything: wide and heavy for the name and the headings, plain for the rest
+const mona = Mona_Sans({
   subsets: ['latin'],
-  weight: ['500', '600', '700'],
-  variable: '--font-urbanist',
-  display: 'swap',
-});
-
-// for the instruments: the flight card, the plane's tag, the names in orbit
-const mono = JetBrains_Mono({
-  subsets: ['latin'],
-  weight: ['500'],
-  variable: '--font-mono',
+  axes: ['wdth'],
+  variable: '--font-mona',
   display: 'swap',
 });
 
@@ -38,14 +34,21 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#050a16',
-  viewportFit: 'cover', // globals.css keeps the text clear of a notch (--left, --right)
+  themeColor: '#093a44',
+  viewportFit: 'cover', // globals.css keeps the text clear of a notch (wrap)
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={urbanist.variable + ' ' + mono.variable}>
-      <body>{children}</body>
+    // the theme's class is set before the page is drawn, hence suppressHydrationWarning
+    <html lang="en" className={mona.variable} data-scroll-behavior="smooth" suppressHydrationWarning>
+      <body>
+        <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+          {children}
+          <KeepPlace />
+          <Toaster />
+        </ThemeProvider>
+      </body>
     </html>
   );
 }
