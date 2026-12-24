@@ -1,10 +1,10 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { clamp, onTick } from '@/lib/motion';
+import { clamp, onTick, pageScale } from '@/lib/motion';
 import { stepPage } from '@/lib/scroll';
 
-const MIN_THUMB = 48;
+const MIN_THUMB = 48; // px, as designed
 
 /** A thin glass scrollbar in place of the native one (mouse devices only).
     Drag the thumb to scroll; click the track to move a page. */
@@ -17,12 +17,16 @@ export default function Scrollbar() {
     const thumb = thumbRef.current!;
     let drag: { y0: number; s0: number } | null = null;
     let last = '';
+    let least = MIN_THUMB;
+    const measure = () => (least = MIN_THUMB * pageScale());
+    measure();
+    window.addEventListener('resize', measure);
 
     const metrics = () => {
       const H = window.innerHeight;
       const total = document.documentElement.scrollHeight;
       const max = Math.max(0, total - H);
-      const th = Math.max(MIN_THUMB, (H * H) / Math.max(total, 1));
+      const th = Math.max(least, (H * H) / Math.max(total, 1));
       return { H, max, th };
     };
 
@@ -67,6 +71,7 @@ export default function Scrollbar() {
     bar.addEventListener('pointerdown', track);
     return () => {
       off();
+      window.removeEventListener('resize', measure);
       thumb.removeEventListener('pointerdown', down);
       thumb.removeEventListener('pointermove', move);
       thumb.removeEventListener('pointerup', up);

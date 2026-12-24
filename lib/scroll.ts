@@ -106,8 +106,9 @@ export function initScroll(): () => void {
   // One wheel gesture, one screen, where they all fit.
   // (Snap only reaches stops within distanceThreshold; stops are at most a screen apart.)
   const snap = new Snap(smooth, { type: 'lock', duration: 1.1, easing: easeInOutCubic, debounce: 90, distanceThreshold: '200%' });
-  // Only the wheel turns pages: Snap would also act as a finger lifts, and take the page away from it.
-  smooth.on('virtual-scroll', ({ event }) => (event.type.startsWith('touch') ? snap.stop() : snap.start()));
+  // Only the wheel turns pages: Snap would also act as a finger lifts, and take the page away from it. With
+  // Ctrl held (or two fingers on a touchpad) the wheel is the browser's zoom, and the page stays.
+  smooth.on('virtual-scroll', ({ event }) => (event.ctrlKey || event.type.startsWith('touch') ? snap.stop() : snap.start()));
   let remove: (() => void)[] = [];
   let paged = false;
   const setStops = () => {

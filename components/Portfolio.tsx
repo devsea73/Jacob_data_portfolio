@@ -72,7 +72,7 @@ export default function Portfolio({ glyphs, platform }: { glyphs: Glyphs; platfo
         <img className="earth__poster" src="/globe/poster.webp" alt="" width={900} height={900} fetchPriority="high" />
         {globe && (
           <Optional>
-            <Earth section={Math.min(section, 2)} role={role} glyphs={glyphs} />
+            <Earth section={section} role={role} glyphs={glyphs} />
           </Optional>
         )}
       </div>

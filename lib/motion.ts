@@ -93,6 +93,10 @@ export function onTick(f: Tick): () => void {
 export const prefersReducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+/** How much larger than designed the page is drawn (globals.css: 1rem is 16px up to a 1920 x 945 window,
+    and grows with the window beyond). */
+export const pageScale = () => parseFloat(getComputedStyle(document.documentElement).fontSize) / 16;
+
 export const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 export const easeOutQuart = (t: number) => 1 - (1 - t) ** 4;
 export const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
