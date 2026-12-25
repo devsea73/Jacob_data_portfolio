@@ -10,7 +10,6 @@ import Marked from './Marked';
 import { Row, Rows } from './Rows';
 
 const link = 'cursor-pointer underline decoration-input decoration-2 underline-offset-[0.3em] transition-colors hover:decoration-now';
-const [first] = profile.name.split(' ');
 /** The skills that a line of work names. */
 const USED = new Set(skills.flatMap((g) => g.items).filter((skill) => lines(skill).length));
 
@@ -30,7 +29,7 @@ export default function SkillFinder({ logos }: { logos: Record<string, ReactNode
           <h2 id="skills-title" className="display text-4xl sm:text-5xl">
             Skills
           </h2>
-          <p className="mt-4 max-w-[44ch] text-pretty text-muted-foreground noscript:hidden print:hidden">Pick a filled one to see where {first} used it.</p>
+          <p className="mt-4 max-w-[44ch] text-pretty text-muted-foreground noscript:hidden print:hidden">Pick a filled one to see where I used it.</p>
           <div className="mt-8 max-w-xl noscript:hidden print:hidden">
             <label htmlFor="ad" className="font-semibold">
               Hiring? Check your job ad
@@ -62,13 +61,13 @@ export default function SkillFinder({ logos }: { logos: Record<string, ReactNode
                     <strong className="display mr-2 text-3xl">
                       {has.length} of {known}
                     </strong>{' '}
-                    skills in this ad are on {first}’s résumé.
+                    skills in this ad are on my list.
                   </p>
                   {asks.length > 0 && (
                     <p className="mt-2 text-muted-foreground">
                       Not on it: {list(asks)}.{' '}
                       <a className={link} href={`mailto:${profile.email}?subject=${encodeURIComponent('A question about ' + list(asks.slice(0, 6)))}`}>
-                        Ask {first}
+                        Ask me about {asks.length === 1 ? 'it' : 'them'}
                       </a>
                     </p>
                   )}

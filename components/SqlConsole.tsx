@@ -9,23 +9,23 @@ import { Button } from './ui/button';
 
 const QUESTIONS: { ask: string; sql: string; note?: string }[] = [
   {
-    ask: 'Which tools has Jacob used the longest?',
+    ask: 'Which tools have you used the longest?',
     sql: `SELECT tool, ROUND(SUM(years), 1) AS years
 FROM tools
 JOIN jobs USING (job_id)
 GROUP BY tool
 ORDER BY years DESC, tool;`,
-    note: 'The years are those of the jobs where Jacob used the tool.',
+    note: 'I count the years of every job where I used the tool.',
   },
   {
-    ask: 'What did Jacob do at Apple?',
+    ask: 'What did you do at Apple?',
     sql: `SELECT topic, detail
 FROM work
 JOIN jobs USING (job_id)
 WHERE company = 'Apple';`,
   },
   {
-    ask: 'Where does Kafka come up?',
+    ask: 'Where have you used Kafka?',
     sql: `SELECT company, topic, detail
 FROM work
 JOIN jobs USING (job_id)
@@ -214,9 +214,9 @@ export default function SqlConsole({ tables, first }: { tables: Table[]; first: 
     <>
       <div className="lg:col-span-4">
         <h2 id="sql-title" className="display text-4xl sm:text-5xl">
-          Ask in SQL
+          Ask me in SQL
         </h2>
-        <p className="mt-4 max-w-[44ch] text-pretty text-muted-foreground">Jacob’s career is in a real database, running in this page. Pick a question, or write your own.</p>
+        <p className="mt-4 max-w-[44ch] text-pretty text-muted-foreground">My career is in a real database, running in this page. Pick a question, or write your own.</p>
         <ul className="mt-6 grid gap-2">
           {QUESTIONS.map((q, i) => (
             <li key={q.ask}>

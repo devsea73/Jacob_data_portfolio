@@ -1,5 +1,5 @@
-/* Everything personal lives here, taken from Jacob's résumé. Edit this file to update the site: the
-   timeline, the résumé page and the search-engine data all follow it. */
+/* Everything personal lives here, in Jacob's own voice. Edit this file to update the site: the timeline,
+   the tables of the SQL section and the search-engine data all follow it. */
 
 export const profile = {
   name: 'Jacob Adams',
@@ -9,11 +9,13 @@ export const profile = {
   phone: '(912) 212-0857', // leave empty ('') to keep it off the site
   linkedin: 'https://www.linkedin.com/in/jacob-a-205185288',
   linkedinLabel: 'linkedin.com/in/jacob-a-205185288',
-  headline: 'I design and scale cloud-native data platforms for healthcare, real-time analytics and generative AI.',
-  intro: '9+ years: Elevance Health since 2020, Apple before that.',
-  /** The whole summary, for the résumé page. */
-  summary:
-    'Senior Data Engineer with 9+ years of experience. Expertise in Databricks, Snowflake, Python, PySpark, SQL and enterprise lakehouse architecture across cloud platforms, with a strong background in distributed ETL/ELT, real-time data processing, dimensional modeling, data governance and AI/ML data engineering. I modernize legacy platforms, lead engineering teams and deliver reliable data products for analytics and generative AI.',
+  headline: 'I build data pipelines and the platforms they run on. At Elevance Health I lead a team of five.',
+  intro: 'More than nine years in, the first three at Apple.',
+  /** The story under "About me", a paragraph each. */
+  about: [
+    'I studied computer science at Fontbonne University in St. Louis, and Apple hired me in 2017, the year I finished. That’s where I started building data pipelines, and I’ve been at it ever since.',
+    'In 2020 I moved to Elevance Health, and since then I’ve worked with health data: claims, pharmacy, members, providers and clinical records. My team brings it together in one lakehouse, checks that it’s right and controls who can see it. From there it goes into dashboards, machine learning and generative AI.',
+  ],
 };
 
 export type Highlight = { lead: string; text: string };
@@ -32,8 +34,8 @@ export type Role = {
   highlights: Highlight[];
 };
 
-/** Newest first. The highlights are the résumé's bullets, each under a short heading. A new job added
-    here, in date order, appears on the timeline, in the experience list and on the résumé page. */
+/** Newest first. The highlights say what the work was, each under a short heading. A new job added here,
+    in date order, appears on the timeline, in the experience list and in the SQL tables. */
 export const roles: Role[] = [
   {
     id: 'elevance',
@@ -41,17 +43,17 @@ export const roles: Role[] = [
     org: 'Elevance Health',
     title: 'Senior Data Engineer',
     from: '2020-10',
-    summary: 'A healthcare lakehouse on Databricks and Snowflake, and the team of five that builds it.',
+    summary: 'My team and I build and run a healthcare lakehouse on Databricks and Snowflake.',
     tools: ['Python', 'SQL', 'Databricks', 'Snowflake', 'Spark', 'Kafka', 'dbt', 'Airflow', 'Terraform', 'Kubernetes', 'MLflow', 'Power BI'],
     highlights: [
-      { lead: 'Lakehouse', text: 'Architected and modernized an enterprise healthcare lakehouse on Databricks, Delta Lake and cloud object storage, with Medallion Architecture unifying claims, pharmacy, member, provider and clinical data.' },
-      { lead: 'Leadership', text: 'Lead a team of five data engineers: architecture decisions, engineering standards, mentoring, code reviews and Agile delivery with product, analytics and data science.' },
-      { lead: 'Ingestion', text: 'Batch, streaming, CDC and REST API pipelines with Kafka, Databricks Auto Loader, Spark Structured Streaming, managed ETL and serverless functions, improving data freshness and reliability.' },
-      { lead: 'ETL/ELT at scale', text: 'Optimized Bronze, Silver and Gold pipelines in Python, PySpark and Spark SQL with AQE, Delta MERGE, schema evolution and file compaction to cut processing overhead.' },
-      { lead: 'Modeling', text: 'Dimensional models and marts in Databricks SQL, Snowflake and dbt: SCD Type 2, incremental transforms, HL7/FHIR integration and identity resolution for payment integrity and Member 360.' },
-      { lead: 'Governance', text: 'Unity Catalog with role-based access, lineage, metadata, PHI masking, managed-key encryption and automated quality checks supporting HIPAA compliance.' },
-      { lead: 'Orchestration & CI/CD', text: 'Databricks Workflows, Airflow, Jenkins, Terraform and Asset Bundles, shipping containerized services on Docker and Kubernetes.' },
-      { lead: 'Data products & AI', text: 'Governed data for Power BI, Tableau and ML; RAG-ready pipelines with MLflow, Databricks Vector Search, LangChain and LangGraph; observability with OpenTelemetry, Grafana and Datadog.' },
+      { lead: 'Lakehouse', text: 'I designed and modernized our healthcare lakehouse: Databricks and Delta Lake on cloud object storage, organized with Medallion Architecture. Claims, pharmacy, member, provider and clinical data all come together there.' },
+      { lead: 'Leadership', text: 'I lead a team of five data engineers. Architecture decisions and engineering standards are on me, and so are mentoring and code reviews. We work Agile with product, analytics and data science.' },
+      { lead: 'Ingestion', text: 'Data comes to us in batches, as streams, through CDC and over REST APIs. I built the pipelines that take it in, with Kafka, Databricks Auto Loader, Spark Structured Streaming, managed ETL and serverless functions. That made our data fresher and more reliable.' },
+      { lead: 'ETL/ELT at scale', text: 'I tuned our Bronze, Silver and Gold pipelines, which are written in Python, PySpark and Spark SQL. Thanks to AQE, Delta MERGE, schema evolution and file compaction, they now run with less processing overhead.' },
+      { lead: 'Modeling', text: 'For payment integrity and Member 360 I build dimensional models and marts in Databricks SQL, Snowflake and dbt, with SCD Type 2 and incremental transforms. I also work on HL7/FHIR integration and on identity resolution, which puts one person’s records together.' },
+      { lead: 'Governance', text: 'With health data it matters who can see what. I use Unity Catalog for role-based access, lineage and metadata, along with PHI masking, managed-key encryption and automated quality checks, all to support HIPAA compliance.' },
+      { lead: 'Orchestration & CI/CD', text: 'I run our jobs with Databricks Workflows and Airflow, and release changes with Jenkins, Terraform and Asset Bundles. Our services ship in containers on Docker and Kubernetes.' },
+      { lead: 'Data products & AI', text: 'Our governed data goes into Power BI, Tableau and ML models. For generative AI I build RAG-ready pipelines with MLflow, Databricks Vector Search, LangChain and LangGraph. OpenTelemetry, Grafana and Datadog tell us how it’s all running.' },
     ],
   },
   {
@@ -61,13 +63,13 @@ export const roles: Role[] = [
     title: 'Software Engineer',
     from: '2017-08',
     to: '2020-09',
-    summary: 'Data engineering on Apple’s business data, the kind that sales, retail and finance run on.',
+    summary: 'I worked on Apple’s business data, the kind that sales, retail and finance run on.',
     tools: ['Python', 'SQL', 'Spark', 'Hadoop', 'Kafka', 'Airflow'],
     highlights: [
-      { lead: 'Pipelines', text: 'The focus of the role: data pipelines in Python and SQL, with Spark and Hadoop to process large data sets, Kafka to carry events and Airflow to schedule the runs.' },
-      { lead: 'Warehouse & models', text: 'Designed the data warehouse tables and data models that analysts and reports work from.' },
-      { lead: 'Data quality', text: 'Tested the data, set up alerts and dashboards, and found and fixed failures.' },
-      { lead: 'Data tools', text: 'Built APIs, services and self-serve tools that other teams used to get data.' },
+      { lead: 'Pipelines', text: 'This was my main job. I wrote data pipelines in Python and SQL, used Spark and Hadoop for the large data sets and Kafka for events, and scheduled the runs with Airflow.' },
+      { lead: 'Warehouse & models', text: 'I designed the data warehouse tables and data models that analysts and reports worked from.' },
+      { lead: 'Data quality', text: 'I tested the data and set up alerts and dashboards. When something failed, I found out why and fixed it.' },
+      { lead: 'Data tools', text: 'Other teams needed the data too, so I built APIs, services and self-serve tools they could use to get it themselves.' },
     ],
   },
   {
@@ -83,7 +85,7 @@ export const roles: Role[] = [
   },
 ];
 
-/** The résumé's technical skills, by group. A name that has a logo (lib/icons.ts) is shown with it. */
+/** The technical skills, by group. A name that has a logo (lib/icons.ts) is shown with it. */
 export const skills: { group: string; items: string[] }[] = [
   { group: 'Languages', items: ['Python', 'Scala', 'PySpark', 'SQL'] },
   { group: 'Platforms & databases', items: ['Databricks', 'Delta Lake', 'Unity Catalog', 'Snowflake', 'PostgreSQL'] },

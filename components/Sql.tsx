@@ -6,7 +6,7 @@ import SqlConsole from './SqlConsole';
 const tenth = (n: number) => Math.round(n * 10) / 10;
 const years = (role: Role) => tenth(closes(role.to) - opens(role.from));
 
-/** The résumé as tables. (The pipeline's orders are added in the browser.) */
+/** The career as tables. (The pipeline's orders are added in the browser.) */
 function tables(): Table[] {
   const jobs = roles.filter((r) => r.kind === 'work');
   const schools = roles.filter((r) => r.kind === 'education');

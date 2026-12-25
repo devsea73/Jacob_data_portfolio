@@ -1,10 +1,10 @@
 import { roles, skills } from './content';
 import { names } from './evidence';
 
-/* The job ad check: which of the skills an ad names are on the résumé, and which are not. It looks for
+/* The job ad check: which of the skills an ad names are on this site, and which are not. It looks for
    words, nothing more, and it runs in the visitor's browser. */
 
-/** What to look for in an ad, where that is not what lib/evidence.ts looks for in the résumé. */
+/** What to look for in an ad, where that is not what lib/evidence.ts looks for in the experience list. */
 const IN_ADS: Record<string, string> = {
   'Data quality': 'data (?:quality|validation|testing)|quality checks',
   'Dimensional modeling': '(?:dimensional|data)[- ]model\\w*',
@@ -18,7 +18,7 @@ const IN_ADS: Record<string, string> = {
   Census: 'Census(?! (?:Bureau|data))',
 };
 
-/** Common in data ads, and not on the résumé: a name, or a name and what to look for. */
+/** Common in data ads, and not on this site: a name, or a name and what to look for. */
 const OTHERS: (string | [string, string])[] = [
   ['AWS', 'AWS|Amazon Web Services'], ['Azure', 'Azure'], ['Google Cloud', 'GCP|Google Cloud'], ['S3', 'S3'], ['Redshift', 'Redshift'], ['AWS Glue', '(?:AWS )?Glue'], ['EMR', 'EMR'], ['Athena', 'Athena'], ['Kinesis', 'Kinesis'],
   ['BigQuery', 'Big ?Query'], ['Dataflow', 'Dataflow'], ['Pub/Sub', 'Pub/?Sub'], ['Synapse', 'Synapse'], ['Data Factory', 'Data Factory|ADF'], ['Microsoft Fabric', 'Microsoft Fabric'], 'Flink', ['Trino', 'Trino|Presto'], ['Hive', 'Hive'], 'Iceberg', ['Hudi', 'Hudi'],
@@ -28,7 +28,7 @@ const OTHERS: (string | [string, string])[] = [
   ['GitHub Actions', 'GitHub Actions'], ['GitLab', 'GitLab'], ['Ansible', 'Ansible'], ['Helm', 'Helm'], ['Prometheus', 'Prometheus'], ['Splunk', 'Splunk'], ['Great Expectations', 'Great Expectations'], ['Monte Carlo', 'Monte Carlo'], ['Collibra', 'Collibra'], ['DataHub', 'DataHub'],
 ];
 
-/** Everything on the résumé, once each. */
+/** Every skill and tool on this site, once each. */
 const OURS = [...new Set([...skills.flatMap((g) => g.items), ...roles.flatMap((r) => r.tools ?? [])])];
 
 export function check(ad: string) {

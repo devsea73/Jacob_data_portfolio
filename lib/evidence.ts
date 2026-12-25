@@ -1,6 +1,6 @@
 import { roles } from './content';
 
-/* Which of the résumé's lines name which skill. The experience list marks them, the skills list quotes
+/* Which lines of the experience list name which skill. The list marks them, the skills section quotes
    them, and the job ad check looks for the same words. */
 
 /** What else a skill goes by. The others are looked for as lib/content.ts writes them. */

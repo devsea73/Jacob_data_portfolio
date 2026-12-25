@@ -1,16 +1,16 @@
 'use client';
 
-import { FileTextIcon, MenuIcon } from 'lucide-react';
-import Link from 'next/link';
+import { MenuIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { profile } from '@/lib/content';
 import { cn } from '@/lib/utils';
 import { LogoMark } from './Marks';
 import ThemeToggle from './ThemeToggle';
 import { Button } from './ui/button';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from './ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from './ui/dropdown-menu';
 
 const SECTIONS = [
+  { id: 'about', label: 'About' },
   { id: 'experience', label: 'Experience' },
   { id: 'sql', label: 'SQL' },
   { id: 'skills', label: 'Skills' },
@@ -42,8 +42,7 @@ function useCurrentSection() {
   return atEnd ? SECTIONS[SECTIONS.length - 1].id : current;
 }
 
-/** The bar along the top: the name, the sections, the theme and the résumé. On a phone the sections are
-    in a menu. */
+/** The bar along the top: the name, the sections and the theme. On a phone the sections are in a menu. */
 export default function Header() {
   const current = useCurrentSection();
   const menu = useRef<HTMLButtonElement>(null);
@@ -76,11 +75,6 @@ export default function Header() {
           ))}
         </nav>
         <ThemeToggle />
-        <Button asChild variant="field" size="sm" className="hidden md:inline-flex">
-          <Link href="/resume" prefetch={false}>
-            Résumé
-          </Link>
-        </Button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button ref={menu} type="button" variant="field-ghost" size="icon" className="-mr-2 md:hidden noscript:hidden" aria-label="Menu">
@@ -102,12 +96,6 @@ export default function Header() {
                 <a href={'#' + id}>{label}</a>
               </DropdownMenuItem>
             ))}
-            <DropdownMenuSeparator />
-            <DropdownMenuItem asChild onSelect={choose}>
-              <Link href="/resume" prefetch={false}>
-                <FileTextIcon /> Résumé
-              </Link>
-            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>

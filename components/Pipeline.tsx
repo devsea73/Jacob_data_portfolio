@@ -22,20 +22,18 @@ const SAID = {
   on: 'The checks are on again.',
 };
 
-/** Whether it runs. A visitor who paused it finds it paused when they come back from the résumé. */
-let running = true;
-
 /** The working model on the first screen: a small data pipeline that a visitor can try to break. It starts
     by itself for everyone, also where the system asks for less motion, and Pause stops it. */
 export default function Pipeline() {
   const stage = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  // the stream starts the same on the server and in the browser, and goes on where it was after a visit to the résumé
+  const running = useRef(true);
+  // the stream starts the same on the server and in the browser
   const [sums, setSums] = useState(() => stream.sums());
   const [checks, setChecks] = useState(stream.checks);
-  const [paused, setPaused] = useState(!running);
+  const [paused, setPaused] = useState(false);
   const [drawn, setDrawn] = useState(false);
-  const [note, setNote] = useState(stream.checks ? SAID.start : SAID.off);
+  const [note, setNote] = useState(SAID.start);
   const update = useRef<() => void>(undefined);
 
   useEffect(() => {
@@ -111,7 +109,7 @@ export default function Pipeline() {
       draw();
     };
     const go = () => {
-      const on = running && visible && !document.hidden;
+      const on = running.current && visible && !document.hidden;
       if (on && !frame) {
         last = performance.now();
         frame = requestAnimationFrame(tick);
@@ -146,7 +144,7 @@ export default function Pipeline() {
   }, []);
 
   const run = (on: boolean) => {
-    running = on;
+    running.current = on;
     setPaused(!on);
     update.current?.();
   };
@@ -179,7 +177,7 @@ export default function Pipeline() {
       <canvas ref={canvas} aria-hidden="true" className="pointer-events-none absolute left-0 w-full" />
       <div className="wrap relative grid grid-cols-[3fr_0_10fr] sm:grid-cols-[2fr_0_3fr]">
         <div className="max-sm:col-span-3 sm:pr-12">
-          <h2 className="text-xl font-semibold sm:text-2xl">Try to break this pipeline</h2>
+          <h2 className="text-xl font-semibold sm:text-2xl">Try to break my pipeline</h2>
           <p role="status" className="mt-1 min-h-14 text-pretty text-field-muted">
             {note}
           </p>

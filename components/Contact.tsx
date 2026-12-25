@@ -5,13 +5,15 @@ const link = 'underline decoration-field-line decoration-2 underline-offset-[0.3
 
 /** How to reach Jacob. */
 export default function Contact() {
+  const [account, domain] = profile.email.split('@'); // where it is too long for the line, it breaks after the @
   const ways = [
     {
       label: 'Email',
       value: (
         <span className="flex flex-wrap items-center gap-x-5 gap-y-3">
-          <a className={link + ' break-all'} href={'mailto:' + profile.email}>
-            {profile.email}
+          <a className={link + ' wrap-anywhere'} href={'mailto:' + profile.email}>
+            {account}@<wbr />
+            {domain}
           </a>
           <CopyEmail />
         </span>
@@ -44,9 +46,12 @@ export default function Contact() {
   return (
     <section id="contact" data-section aria-labelledby="contact-title" className="bg-field text-field-foreground">
       <div className="wrap grid gap-x-8 gap-y-10 pt-16 pb-14 lg:grid-cols-12 lg:pt-24 lg:pb-20">
-        <h2 id="contact-title" className="display text-4xl sm:text-5xl lg:col-span-4">
-          Let’s talk data
-        </h2>
+        <div className="lg:col-span-4">
+          <h2 id="contact-title" className="display text-4xl sm:text-5xl">
+            Let’s talk data
+          </h2>
+          <p className="mt-4 max-w-[34ch] text-pretty text-field-muted">Hiring, or curious about something on this page? Write to me.</p>
+        </div>
         <dl className="divide-y divide-field-line lg:col-span-8">
           {ways.map(({ label, value }) => (
             <div key={label} className="grid gap-x-8 gap-y-1 py-5 first:pt-0 last:pb-0 sm:grid-cols-[11.5rem_minmax(0,1fr)] sm:items-baseline xl:grid-cols-[15rem_minmax(0,1fr)]">

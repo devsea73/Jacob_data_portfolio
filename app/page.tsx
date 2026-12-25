@@ -1,3 +1,4 @@
+import About from '@/components/About';
 import Contact from '@/components/Contact';
 import Experience from '@/components/Experience';
 import Header from '@/components/Header';
@@ -20,7 +21,7 @@ function facts() {
       '@type': 'Person',
       name: profile.name,
       jobTitle: profile.role,
-      description: profile.summary,
+      description: `${profile.headline} ${profile.intro}`,
       email: 'mailto:' + profile.email,
       address: { '@type': 'PostalAddress', addressLocality: city, addressRegion: state, addressCountry: 'US' },
       sameAs: [profile.linkedin],
@@ -41,6 +42,7 @@ export default function Page() {
       <Header />
       <main id="main">
         <Hero />
+        <About />
         <Experience />
         <Sql />
         <Skills />

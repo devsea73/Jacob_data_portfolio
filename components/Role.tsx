@@ -46,7 +46,7 @@ export default function Role({ role, logos }: { role: Data; logos: Record<string
                 ))}
               </ul>
               <p role="status" className="mt-3 max-w-md text-[0.9375rem] text-muted-foreground noscript:hidden print:hidden">
-                {tool ? `${tool} is marked under ${list(under)}.` : 'Pick a tool to see where it was used.'}
+                {tool ? `${tool} is marked under ${list(under)}.` : 'Pick a tool to see where I used it.'}
               </p>
             </>
           )}

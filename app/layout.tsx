@@ -16,8 +16,8 @@ const mona = Mona_Sans({
 
 const title = profile.name + ' · ' + profile.role;
 const description =
-  `${profile.name}, ${profile.role.toLowerCase()} in ${profile.location}: ` +
-  '9+ years building cloud data platforms on Databricks and Snowflake, for healthcare, real-time analytics and generative AI.';
+  `I’m ${profile.name}, a ${profile.role.toLowerCase()} in ${profile.location}. ` +
+  'I build data pipelines on Databricks and Snowflake at Elevance Health. Before that I was at Apple.';
 
 // The site's own address, so that shared links and search results point to it. Vercel fills this in by
 // itself; anywhere else, set SITE_URL when building (https://example.com).
